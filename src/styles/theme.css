@@ -1632,6 +1632,13 @@ button {
   html[data-keyboard-open='true'] .studio-app::after { visibility: hidden; pointer-events: none; }
   html[data-keyboard-open='true'] .studio-app .root-scroll { padding-bottom: 16px; }
   html[data-keyboard-open='true'] .studio-app :is(.flow-sheet, .receipt-sheet) { padding-bottom: 12px; }
+  html[data-keyboard-open='true'] .studio-app .flow-sheet { padding-block: 6px 8px; }
+  html[data-keyboard-open='true'] .studio-app .flow-sheet-grabber { display: none; }
+  html[data-keyboard-open='true'] .studio-app .flow-sheet-head { padding-bottom: 4px; }
+  html[data-keyboard-open='true'] .studio-app .flow-sheet-footer { padding-top: 6px; }
+  html[data-keyboard-open='true'] .studio-app .v3-source-sheet .v3-textarea {
+    min-height: clamp(60px, calc(var(--visual-viewport-height, 100dvh) - 144px), 148px);
+  }
 }
 @media (max-width: 899px) and (max-height: 740px) {
   .studio-app .draw-studio.is-empty .v3-intake-scene { min-height: 220px; }
@@ -1646,6 +1653,9 @@ button {
   .studio-app .studio-header { min-height: 55px; padding-block: 8px; }
   .studio-app .draw-studio.is-empty .studio-header { padding-block: 6px; }
   .studio-app .v3-intake-controls { gap: 8px; padding-block: 10px; }
+}
+@media (max-width: 360px) and (max-height: 620px) {
+  .studio-app .v3-source-section .v3-textarea { min-height: 96px; }
 }
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 480px) {
   :root { --nav-height: 52px; --tab-height: 56px; }

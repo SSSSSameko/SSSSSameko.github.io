@@ -922,8 +922,7 @@ button {
 }
 
 .v3-sheet-source-form {
-  min-height: 0;
-  overflow-y: auto;
+  flex-shrink: 0;
 }
 
 .v3-sheet-callout {
@@ -1083,6 +1082,14 @@ button {
 
 .v3-list-input {
   min-height: 148px;
+}
+
+.manual-import-help {
+  margin: 0 2px;
+  color: var(--live-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .v3-action-row {
@@ -4549,14 +4556,6 @@ button {
 
   .large-title h1 {
     font-size: 31px;
-  }
-
-  .v3-action-row {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .v3-action-row > :last-child {
-    grid-column: 1 / -1;
   }
 
   .v3-confirm-preview > p {

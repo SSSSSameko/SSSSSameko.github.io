@@ -65,12 +65,25 @@ test('record announcement includes the recorded random method', () => {
 });
 
 test('practice announcement is explicit about not counting the draw', () => {
-  const text = buildAnnouncementText({
+  const practiceReceipt = {
     ...receipt,
     recordState: 'practice',
     drawNumber: null,
-  }, 'grouped');
-  assert.match(text, /本地演练 · 不计入开奖次数/);
+  };
+  for (const { value } of DRAW_ANNOUNCEMENT_TEMPLATES) {
+    const text = buildAnnouncementText(practiceReceipt, value);
+    assert.match(text, /^微博转发抽奖｜演练结果\n/);
+    assert.match(text, /本地演练 · 不计入开奖次数/);
+    assert.doesNotMatch(text, /留意后续私信/);
+  }
+});
+
+test('numbered and record announcements include a separate reserve list', () => {
+  const result = { ...receipt, backups: [{ uid: '1003', screenName: '候补小绿' }, { uid: '1004', screenName: '小红' }] };
+  assert.doesNotMatch(buildAnnouncementText(result, 'concise'), /候补/);
+  for (const template of ['grouped', 'record']) {
+    assert.match(buildAnnouncementText(result, template), /【候补名单】\n01 @候补小绿\n02 @小红/);
+  }
 });
 
 test('record announcement does not invent a total for legacy receipts', () => {

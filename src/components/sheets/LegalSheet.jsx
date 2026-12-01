@@ -33,6 +33,7 @@ export default function LegalSheet({ document, onClose, onOpenPrivacyRequest, on
       subtitle={document.subtitle}
       icon={document.key === 'updates' ? I.history : I.file}
       onClose={onClose}
+      returnFocusId={document.key === 'about' || document.key === 'updates' ? 'about-app-trigger' : ''}
       className="flow-legal-sheet"
       footer={(close) => (
         <button type="button" onClick={() => close()} className="flow-sheet-primary v3-primary-action">完成</button>

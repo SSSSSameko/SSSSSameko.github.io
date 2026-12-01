@@ -7,17 +7,12 @@ function ErrorNoticeDialog({ notice, onClose }) {
   const dialogRef = useRef(null);
   const actionRef = useRef(null);
   const onCloseRef = useRef(onClose);
-  const previousFocusRef = useRef(null);
-  const previousNoticeIdRef = useRef(null);
+  const previousFocusRef = useRef(document.activeElement);
   const closingRef = useRef(false);
   const closeTimerRef = useRef(null);
   const [isClosing, setIsClosing] = useState(false);
   const isTopDialog = useDialogStack(Boolean(notice), 100);
   onCloseRef.current = onClose;
-  if (previousNoticeIdRef.current !== notice.id) {
-    previousNoticeIdRef.current = notice.id;
-    previousFocusRef.current = document.activeElement;
-  }
 
   function dismiss() {
     if (closingRef.current) return;
@@ -27,23 +22,11 @@ function ErrorNoticeDialog({ notice, onClose }) {
     const reduced =
       mode === 'reduced' ||
       (mode !== 'full' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    closeTimerRef.current = window.setTimeout(
-      () => {
-        onCloseRef.current();
-        window.setTimeout(() => {
-          const fallback = [
-            ...document.querySelectorAll(
-              '.receipt-backdrop .receipt-close, .flow-sheet-backdrop .flow-sheet-close',
-            ),
-          ].find((element) => element.getClientRects().length && !element.closest('.is-closing'));
-          fallback?.focus?.({ preventScroll: true });
-        }, 0);
-      },
-      reduced ? 1 : 160,
-    );
+    closeTimerRef.current = window.setTimeout(() => onCloseRef.current(), reduced ? 1 : 160);
   }
 
   useEffect(() => {
+    const dialog = dialogRef.current;
     actionRef.current?.focus({ preventScroll: true });
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -61,21 +44,22 @@ function ErrorNoticeDialog({ notice, onClose }) {
       window.clearTimeout(closeTimerRef.current);
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = previousOverflow;
-      const previousFocus = previousFocusRef.current;
-      const previousIsUsable =
-        previousFocus && document.contains(previousFocus) && !previousFocus.closest('[inert]');
-      if (previousIsUsable) {
-        previousFocus.focus?.({ preventScroll: true });
-        return;
-      }
-      window.setTimeout(() => {
+      window.requestAnimationFrame(() => {
+        if (dialog?.isConnected || document.activeElement?.closest('[aria-modal="true"]')) return;
+
+        const previousFocus = previousFocusRef.current;
+        if (previousFocus?.isConnected && previousFocus !== document.body && previousFocus.getClientRects().length
+          && !previousFocus.matches(':disabled') && !previousFocus.closest('[inert], .is-closing')) {
+          previousFocus.focus({ preventScroll: true });
+          return;
+        }
         const fallback = [
           ...document.querySelectorAll(
-            '.receipt-backdrop:not([inert]) .receipt-close, .flow-sheet-backdrop:not([inert]) .flow-sheet-close',
+            '.receipt-backdrop .receipt-close, .flow-sheet-backdrop .flow-sheet-close',
           ),
-        ].find((element) => element.getClientRects().length);
+        ].find((element) => element.getClientRects().length && !element.closest('[inert], .is-closing'));
         fallback?.focus?.({ preventScroll: true });
-      }, 0);
+      });
     };
   }, [isTopDialog, notice.id]);
 

@@ -958,7 +958,7 @@ export default function AppWorkspace({ controller: c }) {
               <h1>更多</h1>
             </header>
 
-            <button className="app-summary" type="button" onClick={() => c.openLegalDocument('about')}>
+            <button id="about-app-trigger" className="app-summary" type="button" onClick={() => c.openLegalDocument('about')}>
               <img src={publicAsset('avatar-96.webp')} alt="" width="72" height="72" />
               <span><strong>微博转发抽奖</strong><small>版本 {APP_VERSION} · by.sameko</small></span>
               <em>关于</em>
@@ -1071,7 +1071,23 @@ export default function AppWorkspace({ controller: c }) {
             </div>
           )}
         >
-          {() => <CandidateSourceForm controller={c} variant="sheet" />}
+          {() => (
+            <>
+              <CandidateSourceForm controller={c} variant="sheet" />
+              <CandidateLoadProgress progress={c.progress} isLoading={c.isLoading} onCancel={c.cancelCandidateLoad} />
+              {!c.isLoading && c.source !== 'manual' && (
+                c.candidateLoadError || c.candidateWarningText || (c.candidateLoadCompleted && !c.hasCandidates)
+              ) && (
+                <div className="v3-candidate-warning" role="note">
+                  {I.info}
+                  <div>
+                    <strong>{c.candidateLoadError ? '候选名单未更新' : c.hasCandidates ? '只载入部分名单' : emptyCandidateTitle}</strong>
+                    <small>{c.candidateLoadError || c.candidateWarningText || '可重新载入，或切换为手动名单。'}</small>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </SheetFrame>
       )}
 

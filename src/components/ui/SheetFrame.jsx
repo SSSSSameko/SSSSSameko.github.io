@@ -50,6 +50,7 @@ export default function SheetFrame({
   const closeTimerRef = useRef(null);
   const requestCloseRef = useRef(null);
   const closingRef = useRef(false);
+  const previousFocusRef = useRef(document.activeElement);
   const [isClosing, setIsClosing] = useState(false);
   const [bodyScrollable, setBodyScrollable] = useState(false);
   const isTopDialog = useDialogStack(true);
@@ -81,7 +82,6 @@ export default function SheetFrame({
   });
 
   useEffect(() => {
-    const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     const scrollContainer = document.querySelector('.root-view.is-active .root-scroll');
     const previousScrollTop = scrollContainer?.scrollTop;
@@ -110,19 +110,22 @@ export default function SheetFrame({
       window.clearTimeout(closeTimerRef.current);
       restorePageScroll();
       window.requestAnimationFrame(() => {
+        const activeDialog = document.activeElement?.closest('[aria-modal="true"]');
+        if (activeDialog && !activeDialog.closest('[inert]')) return;
+
         const preferredFocus = returnFocusId ? document.getElementById(returnFocusId) : null;
         if (preferredFocus?.isConnected
           && preferredFocus.getClientRects().length
+          && !preferredFocus.matches(':disabled')
           && !preferredFocus.closest?.('[inert]')) {
           preferredFocus.focus({ preventScroll: true });
           restorePageScroll();
           return;
         }
-        const wasInteractive = previousFocus?.matches?.(
-          'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
-        );
-        if (wasInteractive
-          && previousFocus.isConnected
+        const previousFocus = previousFocusRef.current;
+        if (previousFocus?.isConnected
+          && previousFocus.matches('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')
+          && !previousFocus.matches(':disabled')
           && previousFocus.getClientRects().length
           && !previousFocus.closest?.('[inert]')) {
           previousFocus.focus({ preventScroll: true });
@@ -136,7 +139,25 @@ export default function SheetFrame({
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body) return undefined;
-    return observeScrollableRegion(body, setBodyScrollable);
+    let previousHeight = body.clientHeight;
+    return observeScrollableRegion(body, (scrollable) => {
+      setBodyScrollable(scrollable);
+
+      const height = body.clientHeight;
+      const shrank = height < previousHeight;
+      previousHeight = height;
+      const focused = document.activeElement;
+      if (!shrank || !scrollable || document.documentElement.dataset.keyboardOpen !== 'true'
+        || !focused?.matches('input, textarea, select, [contenteditable="true"]') || !body.contains(focused)) return;
+
+      const bodyBox = body.getBoundingClientRect();
+      const fieldBox = focused.getBoundingClientRect();
+      if (fieldBox.top < bodyBox.top || fieldBox.height > bodyBox.height) {
+        body.scrollTop += fieldBox.top - bodyBox.top;
+      } else if (fieldBox.bottom > bodyBox.bottom) {
+        body.scrollTop += fieldBox.bottom - bodyBox.bottom;
+      }
+    });
   }, []);
 
   return (

@@ -120,6 +120,10 @@ function MobileSourceFields({ controller: c, sheet }) {
 }
 
 function ManualSourceFields({ controller: c, sheet }) {
+  const helpId = sheet ? 'sheet-manual-candidates-help' : 'manual-candidates-help';
+  const busy = c.isLoading || c.isDrawing;
+  const draftUnchanged = c.candidateSourceReady && !c.manualFileName;
+  const canReplace = !busy && Boolean(c.manualInput.trim()) && !draftUnchanged;
   return (
     <div className={`v3-source-form${sheet ? ' v3-sheet-source-form' : ''}`}>
       {sheet && (
@@ -137,6 +141,7 @@ function ManualSourceFields({ controller: c, sheet }) {
         name={sheet ? 'sourceSheetManualCandidates' : 'manualCandidateInput'}
         autoComplete="off"
         aria-label={sheet ? '弹窗手动候选名单' : '手动候选名单'}
+        aria-describedby={helpId}
         placeholder="每行一个昵称，或粘贴带表头的 CSV"
       />
       <div className="v3-action-row">
@@ -146,12 +151,18 @@ function ManualSourceFields({ controller: c, sheet }) {
           <input
             type="file"
             accept=".csv,.txt,.tsv,.json,text/csv,text/plain,application/json"
+            disabled={busy}
             onChange={c.importCandidateFile}
           />
         </label>
-        <button type="button" className="v3-primary-action" onClick={() => c.safeLoadCandidates({ jumpAfterLoad: false })}>替换名单</button>
-        <button type="button" onClick={c.addManualNames}>追加</button>
+        <button type="button" className="v3-primary-action" disabled={!canReplace} onClick={() => c.safeLoadCandidates({ jumpAfterLoad: false })}>替换名单</button>
+        <button type="button" disabled={!canReplace} onClick={c.addManualNames}>追加</button>
       </div>
+      <p id={helpId} className="manual-import-help" role="status">
+        {c.manualFileName
+          ? `已读取 ${c.manualFileName}。请选择替换名单或追加。`
+          : '支持 CSV、TSV、TXT 和 JSON，最大 5 MB。'}
+      </p>
     </div>
   );
 }

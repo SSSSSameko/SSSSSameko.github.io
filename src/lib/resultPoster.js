@@ -13,8 +13,14 @@ const GROUP_BOTTOM_PADDING = 18;
 const GROUP_GAP = 16;
 const POSTER_WINNER_LIMIT = 60;
 const POSTER_GROUP_LIMIT = 20;
+const POSTER_RESERVE_LIMIT = 12;
+const OMISSION_NOTICE_SPACE = 72;
+const FAIRNESS_SPACE = 336;
 const IMAGE_CACHE_LIMIT = 80;
 const imageCache = new Map();
+const graphemeSegmenter = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter('zh-CN', { granularity: 'grapheme' })
+  : null;
 const TONES = [
   { fill: '#faf7f9', strong: '#85455c', soft: '#ecd6de' },
   { fill: '#fffcfd', strong: '#92516b', soft: '#eee6e9' },
@@ -29,11 +35,7 @@ function safeText(value, fallback = '') {
 }
 
 function firstGrapheme(value) {
-  const text = safeText(value, '?');
-  if (typeof Intl?.Segmenter === 'function') {
-    return [...new Intl.Segmenter('zh-CN', { granularity: 'grapheme' }).segment(text)][0]?.segment || '?';
-  }
-  return Array.from(text)[0] || '?';
+  return graphemeSegmenter?.segment(value).containing(0)?.segment || Array.from(value)[0] || '?';
 }
 
 function safeColor(value, fallback) {
@@ -47,6 +49,18 @@ function compactCode(value, empty = '未记录') {
   return `${text.slice(0, 8)}…${text.slice(-6)}`;
 }
 
+function posterParticipant(participant, index, tone, label) {
+  const name = safeText(participant?.screenName || participant?.uid, `${label} ${index + 1}`);
+  return {
+    name,
+    uid: safeText(participant?.uid, 'UID 未记录'),
+    avatar: safeText(participant?.avatar),
+    initial: firstGrapheme(name),
+    rank: index + 1,
+    tone,
+  };
+}
+
 export function buildResultPosterModel(payload = {}) {
   const allGroups = (Array.isArray(payload.results) ? payload.results : [])
     .filter((group) => Array.isArray(group?.winners) && group.winners.length);
@@ -58,17 +72,9 @@ export function buildResultPosterModel(payload = {}) {
       const groupsLeft = Math.max(1, sourceGroups.length - groupIndex);
       const visibleCount = Math.min(group.winners.length, Math.max(1, Math.floor(remaining / groupsLeft)));
       remaining = Math.max(0, remaining - visibleCount);
-      const winners = group.winners.slice(0, visibleCount).map((winner, winnerIndex) => {
-        const name = safeText(winner?.screenName || winner?.uid, `获奖用户 ${winnerIndex + 1}`);
-        return {
-          name,
-          uid: safeText(winner?.uid, 'UID 未记录'),
-          avatar: safeText(winner?.avatar),
-          initial: firstGrapheme(name),
-          rank: winnerIndex + 1,
-          tone: TONES[(groupIndex + winnerIndex) % TONES.length],
-        };
-      });
+      const winners = group.winners.slice(0, visibleCount).map((winner, winnerIndex) => (
+        posterParticipant(winner, winnerIndex, TONES[(groupIndex + winnerIndex) % TONES.length], '获奖用户')
+      ));
       return {
         name: safeText(group?.prize?.name, `奖项 ${groupIndex + 1}`),
         color: safeColor(group?.prize?.color, tone.strong),
@@ -81,23 +87,37 @@ export function buildResultPosterModel(payload = {}) {
 
   const winnerCount = allGroups.reduce((total, group) => total + group.winners.length, 0);
   const displayedWinnerCount = groups.reduce((total, group) => total + group.winners.length, 0);
-  const provider = friendlyProviderText(payload.providerText) || '可见转发';
+  const allReserves = Array.isArray(payload.backups) ? payload.backups : [];
+  const reserveTone = { fill: '#eff6ff', strong: '#315b84' };
+  const reserveGroup = allReserves.length ? {
+    name: '候补名单',
+    color: reserveTone.strong,
+    tone: reserveTone,
+    winners: allReserves.slice(0, POSTER_RESERVE_LIMIT).map((participant, index) => (
+      posterParticipant(participant, index, reserveTone, '候补用户')
+    )),
+    totalWinnerCount: allReserves.length,
+  } : null;
+  const provider = friendlyProviderText(payload.providerText) || '未记录';
 
   return {
     title: '微博转发抽奖',
-    subtitle: '开奖结果',
+    practice: payload.practice === true,
     drawLabel: safeText(payload.drawCount, '未计入'),
-    drawnAt: formatDateTime(payload.drawnAt, { useCurrentTime: true }),
+    drawnAt: formatDateTime(payload.drawnAt, { fallback: '时间未记录' }),
     source: safeText(payload.statusUrl || payload.statusId, '手动导入名单'),
+    prizeCount: allGroups.length,
     winnerCount,
     displayedWinnerCount,
     omittedWinnerCount: Math.max(0, winnerCount - displayedWinnerCount),
     groups,
+    reserveGroup,
+    omittedReserveCount: Math.max(0, allReserves.length - POSTER_RESERVE_LIMIT),
     fairness: {
       candidateCount: Number(payload.candidateCount || 0),
       candidateCountKnown: payload.candidateCountKnown !== false,
       eligibleCount: Number(payload.eligibleCount || 0),
-      provider,
+      provider: payload.sourceComplete === false ? `${provider} · 名单未载完整` : provider,
       algorithm: DRAW_RANDOM_ALGORITHM,
       filterSummary: safeText(payload.filterSummary, '按当前筛选规则'),
       seed: compactCode(payload.seed),
@@ -107,15 +127,18 @@ export function buildResultPosterModel(payload = {}) {
   };
 }
 
+function groupHeight(group) {
+  return GROUP_HEADER_HEIGHT + group.winners.length * WINNER_ROW_HEIGHT + GROUP_BOTTOM_PADDING;
+}
+
 export function measureResultPoster(model) {
-  const groupsHeight = model.groups.reduce(
-    (total, group) => total + GROUP_HEADER_HEIGHT + group.winners.length * WINNER_ROW_HEIGHT + GROUP_BOTTOM_PADDING + GROUP_GAP,
-    0,
-  );
-  const fixedHeight = 48 + 140 + 228 + 112 + 142 + 54 + 318 + 80 + (model.omittedWinnerCount ? 72 : 0);
+  const groupsHeight = model.groups.reduce((total, group) => total + groupHeight(group) + GROUP_GAP, 0);
+  const reserveHeight = model.reserveGroup ? groupHeight(model.reserveGroup) + GROUP_GAP : 0;
+  const omittedSections = Number(model.omittedWinnerCount > 0) + Number(model.omittedReserveCount > 0);
+  const fixedHeight = 48 + 140 + 228 + 112 + 142 + 54 + FAIRNESS_SPACE + 80;
   return {
     width: POSTER_WIDTH,
-    height: Math.max(POSTER_MIN_HEIGHT, fixedHeight + groupsHeight),
+    height: Math.max(POSTER_MIN_HEIGHT, fixedHeight + groupsHeight + reserveHeight + omittedSections * OMISSION_NOTICE_SPACE),
   };
 }
 
@@ -168,11 +191,20 @@ function fillText(ctx, text, x, y, {
 function fitText(ctx, value, maxWidth) {
   const text = safeText(value);
   if (!text || ctx.measureText(text).width <= maxWidth) return text;
-  const characters = Array.from(text);
-  while (characters.length && ctx.measureText(`${characters.join('')}…`).width > maxWidth) {
-    characters.pop();
+  let fitted = '';
+  for (const unit of textUnits(text)) {
+    if (ctx.measureText(`${fitted}${unit}…`).width > maxWidth) break;
+    fitted += unit;
   }
-  return characters.length ? `${characters.join('')}…` : '…';
+  return `${fitted}…`;
+}
+
+function* textUnits(text) {
+  if (!graphemeSegmenter) {
+    yield* text;
+    return;
+  }
+  for (const { segment } of graphemeSegmenter.segment(text)) yield segment;
 }
 
 function wrapLines(ctx, value, maxWidth, maxLines = Infinity) {
@@ -180,7 +212,7 @@ function wrapLines(ctx, value, maxWidth, maxLines = Infinity) {
   if (!text) return [];
   const lines = [];
   let line = '';
-  for (const character of Array.from(text)) {
+  for (const character of textUnits(text)) {
     const next = `${line}${character}`;
     if (line && ctx.measureText(next).width > maxWidth) {
       lines.push(line);
@@ -191,12 +223,12 @@ function wrapLines(ctx, value, maxWidth, maxLines = Infinity) {
     }
   }
   if (line && lines.length < maxLines) lines.push(line);
-  if (lines.length === maxLines && Array.from(text).join('') !== lines.join('')) {
+  if (lines.length === maxLines && text !== lines.join('')) {
     const last = lines.length - 1;
-    while (ctx.measureText(`${lines[last]}…`).width > maxWidth && lines[last]) {
-      lines[last] = Array.from(lines[last]).slice(0, -1).join('');
-    }
-    lines[last] = `${lines[last]}…`;
+    const line = lines[last].trimEnd();
+    lines[last] = ctx.measureText(`${line}…`).width > maxWidth
+      ? fitText(ctx, `${line}…`, maxWidth)
+      : `${line}…`;
   }
   return lines;
 }
@@ -306,7 +338,8 @@ function drawAvatar(ctx, winner, imageMap, x, y, size, borderWidth = 4) {
 }
 
 async function loadWinnerAvatars(model, apiBase) {
-  const urls = [...new Set(model.groups
+  const groups = model.reserveGroup ? [...model.groups, model.reserveGroup] : model.groups;
+  const urls = [...new Set(groups
     .flatMap((group) => group.winners)
     .map((winner) => safeAvatarUrl(winner.avatar))
     .filter(Boolean))];
@@ -390,20 +423,12 @@ function drawHero(ctx, model, y, avatarImages) {
   ctx.shadowOffsetY = 10;
   roundedRect(ctx, POSTER_PADDING, y, POSTER_INNER_WIDTH, 208, 34, '#ffffff', 'rgba(60, 60, 67, 0.1)');
   ctx.restore();
-  roundedRect(ctx, POSTER_PADDING + 24, y + 24, 112, 36, 18, '#edf7f2');
-  fillText(ctx, '开奖完成', POSTER_PADDING + 80, y + 32, {
-    color: '#357563',
+  const badgeWidth = model.practice ? 180 : 112;
+  roundedRect(ctx, POSTER_PADDING + 24, y + 24, badgeWidth, 36, 18, model.practice ? '#eff6ff' : '#edf7f2');
+  fillText(ctx, model.practice ? '演练 · 不计入开奖次数' : '开奖完成', POSTER_PADDING + 24 + badgeWidth / 2, y + 32, {
+    color: model.practice ? '#315b84' : '#357563',
     font: `650 15px ${FONT_STACK}`,
     align: 'center',
-  });
-
-  fillText(ctx, `${model.winnerCount} 位中奖用户`, POSTER_PADDING + 24, y + 75, {
-    color: '#3c363b',
-    font: `760 46px ${FONT_STACK}`,
-  });
-  fillText(ctx, `${model.groups.length} 个奖项 · ${model.drawnAt}`, POSTER_PADDING + 26, y + 145, {
-    color: '#756a72',
-    font: `500 17px ${FONT_STACK}`,
   });
 
   const visibleWinners = model.groups.flatMap((group) => group.winners).slice(0, 3);
@@ -415,6 +440,20 @@ function drawHero(ctx, model, y, avatarImages) {
     ? avatarSize + (stackItems - 1) * (avatarSize - overlap)
     : 0;
   const stackX = POSTER_WIDTH - POSTER_PADDING - 24 - stackWidth;
+  const titleX = POSTER_PADDING + 24;
+  const winnerLabel = `${model.winnerCount.toLocaleString('zh-CN')} 位中奖用户`;
+  const titleWidth = stackX - titleX - 16;
+  ctx.font = `760 46px ${FONT_STACK}`;
+  const titleSize = Math.max(28, Math.min(46, Math.floor((titleWidth / ctx.measureText(winnerLabel).width) * 46)));
+  fillText(ctx, winnerLabel, titleX, y + 94 - titleSize / 2, {
+    color: '#3c363b',
+    font: `760 ${titleSize}px ${FONT_STACK}`,
+  });
+  const reserveLabel = model.reserveGroup ? ` · ${model.reserveGroup.totalWinnerCount} 名候补` : '';
+  fillText(ctx, `${model.prizeCount} 个奖项${reserveLabel} · ${model.drawnAt}`, POSTER_PADDING + 26, y + 145, {
+    color: '#756a72',
+    font: `500 17px ${FONT_STACK}`,
+  });
   visibleWinners.forEach((winner, index) => {
     drawAvatar(ctx, winner, avatarImages, stackX + index * (avatarSize - overlap), y + 78, avatarSize);
   });
@@ -431,7 +470,7 @@ function drawHero(ctx, model, y, avatarImages) {
 
 function drawSource(ctx, model, y) {
   glassPanel(ctx, POSTER_PADDING, y, POSTER_INNER_WIDTH, 92, 26, 'rgba(255,255,255,0.94)');
-  fillText(ctx, '微博来源', POSTER_PADDING + 24, y + 15, {
+  fillText(ctx, '名单来源', POSTER_PADDING + 24, y + 15, {
     color: '#756a72',
     font: `500 14px ${FONT_STACK}`,
   });
@@ -484,18 +523,20 @@ function drawSectionTitle(ctx, model, y) {
 }
 
 function drawWinnerGroup(ctx, group, groupIndex, y, avatarImages) {
-  const height = GROUP_HEADER_HEIGHT + group.winners.length * WINNER_ROW_HEIGHT + GROUP_BOTTOM_PADDING;
+  const height = groupHeight(group);
   glassPanel(ctx, POSTER_PADDING, y, POSTER_INNER_WIDTH, height, 26, 'rgba(255,255,255,0.96)');
   roundedRect(ctx, POSTER_PADDING + 20, y + 18, 48, 48, 16, group.tone.fill, '#ffffff');
-  fillText(ctx, String(groupIndex + 1), POSTER_PADDING + 44, y + 28, {
+  fillText(ctx, groupIndex === null ? '候' : String(groupIndex + 1), POSTER_PADDING + 44, y + 28, {
     color: group.color,
     font: `720 20px ${FONT_STACK}`,
     align: 'center',
   });
   ctx.font = `680 24px ${FONT_STACK}`;
-  fillText(ctx, fitText(ctx, group.name, POSTER_INNER_WIDTH - 190), POSTER_PADDING + 84, y + 21, {
-    font: `680 24px ${FONT_STACK}`,
-  });
+  for (const [index, line] of wrapLines(ctx, group.name, POSTER_INNER_WIDTH - 190, 2).entries()) {
+    fillText(ctx, line, POSTER_PADDING + 84, y + 18 + index * 27, {
+      font: `680 24px ${FONT_STACK}`,
+    });
+  }
   fillText(ctx, `${group.totalWinnerCount} 名`, POSTER_WIDTH - POSTER_PADDING - 22, y + 28, {
     color: '#756a72',
     font: `520 17px ${FONT_STACK}`,
@@ -509,13 +550,16 @@ function drawWinnerGroup(ctx, group, groupIndex, y, avatarImages) {
       ctx.fillRect(POSTER_PADDING + 88, rowY, POSTER_INNER_WIDTH - 112, 1.5);
     }
     drawAvatar(ctx, winner, avatarImages, POSTER_PADDING + 20, rowY + 11, 58);
-    ctx.font = `650 22px ${FONT_STACK}`;
-    fillText(ctx, fitText(ctx, winner.name, POSTER_INNER_WIDTH - 184), POSTER_PADDING + 92, rowY + 12, {
-      font: `650 22px ${FONT_STACK}`,
-    });
+    ctx.font = `650 21px ${FONT_STACK}`;
+    const nameLines = wrapLines(ctx, winner.name, POSTER_INNER_WIDTH - 184, 2);
+    for (const [lineIndex, line] of nameLines.entries()) {
+      fillText(ctx, line, POSTER_PADDING + 92, rowY + 11 + lineIndex * 23, {
+        font: `650 21px ${FONT_STACK}`,
+      });
+    }
     ctx.font = `500 15px ${FONT_STACK}`;
     const uid = winner.uid === 'UID 未记录' ? winner.uid : `UID ${winner.uid}`;
-    fillText(ctx, fitText(ctx, uid, POSTER_INNER_WIDTH - 184), POSTER_PADDING + 92, rowY + 44, {
+    fillText(ctx, fitText(ctx, uid, POSTER_INNER_WIDTH - 184), POSTER_PADDING + 92, rowY + (nameLines.length > 1 ? 58 : 44), {
       color: '#756a72',
       font: `500 15px ${FONT_STACK}`,
     });
@@ -528,9 +572,9 @@ function drawWinnerGroup(ctx, group, groupIndex, y, avatarImages) {
   return height;
 }
 
-function drawOmittedWinners(ctx, displayedCount, omittedCount, y) {
+function drawOmittedParticipants(ctx, displayedCount, omittedCount, label, y) {
   glassPanel(ctx, POSTER_PADDING, y, POSTER_INNER_WIDTH, 56, 20, 'rgba(255,255,255,0.78)');
-  fillText(ctx, `结果图展示 ${displayedCount} 位，另有 ${omittedCount} 位请在开奖记录中查看`, POSTER_WIDTH / 2, y + 17, {
+  fillText(ctx, `图中显示 ${displayedCount} 名${label}，其余 ${omittedCount} 名见完整名单`, POSTER_WIDTH / 2, y + 17, {
     color: '#756a72',
     font: `520 16px ${FONT_STACK}`,
     align: 'center',
@@ -542,7 +586,7 @@ function drawFairness(ctx, model, y) {
   ctx.shadowColor = 'rgba(35, 40, 52, 0.07)';
   ctx.shadowBlur = 24;
   ctx.shadowOffsetY = 9;
-  roundedRect(ctx, POSTER_PADDING, y, POSTER_INNER_WIDTH, 292, 30, '#ffffff', 'rgba(60, 60, 67, 0.1)');
+  roundedRect(ctx, POSTER_PADDING, y, POSTER_INNER_WIDTH, 310, 30, '#ffffff', 'rgba(60, 60, 67, 0.1)');
   ctx.restore();
   roundedRect(ctx, POSTER_PADDING + 20, y + 20, 56, 56, 18, '#faf7f9', 'rgba(60, 60, 67, 0.1)');
   fillText(ctx, 'SHA', POSTER_PADDING + 48, y + 39, {
@@ -550,13 +594,9 @@ function drawFairness(ctx, model, y) {
     font: `700 14px ${FONT_STACK}`,
     align: 'center',
   });
-  fillText(ctx, '随机过程记录', POSTER_PADDING + 94, y + 20, {
+  fillText(ctx, '随机过程记录', POSTER_PADDING + 94, y + 29, {
     color: '#3c363b',
     font: `700 27px ${FONT_STACK}`,
-  });
-  fillText(ctx, model.drawLabel, POSTER_PADDING + 94, y + 55, {
-    color: '#756a72',
-    font: `520 16px ${FONT_STACK}`,
   });
 
   const cells = [
@@ -587,17 +627,17 @@ function drawFairness(ctx, model, y) {
   });
 
   ctx.fillStyle = 'rgba(60,60,67,0.1)';
-  ctx.fillRect(POSTER_PADDING + 20, y + 226, POSTER_INNER_WIDTH - 40, 1.5);
-  fillText(ctx, `随机种子 ${model.fairness.seed}`, POSTER_PADDING + 20, y + 240, {
+  ctx.fillRect(POSTER_PADDING + 20, y + 244, POSTER_INNER_WIDTH - 40, 1.5);
+  fillText(ctx, `随机种子 ${model.fairness.seed}`, POSTER_PADDING + 20, y + 258, {
     color: '#756a72',
     font: `500 13px ${FONT_STACK}`,
   });
-  fillText(ctx, `名单指纹 ${model.fairness.digest}`, POSTER_WIDTH - POSTER_PADDING - 20, y + 240, {
+  fillText(ctx, `名单指纹 ${model.fairness.digest}`, POSTER_WIDTH - POSTER_PADDING - 20, y + 258, {
     color: '#756a72',
     font: `500 13px ${FONT_STACK}`,
     align: 'right',
   });
-  fillText(ctx, `过程哈希 ${model.fairness.auditHash}`, POSTER_PADDING + 20, y + 264, {
+  fillText(ctx, `过程哈希 ${model.fairness.auditHash}`, POSTER_PADDING + 20, y + 282, {
     color: '#756a72',
     font: `540 13px ${FONT_STACK}`,
   });
@@ -650,11 +690,18 @@ export async function createResultPoster(payload, {
     y += drawWinnerGroup(ctx, group, index, y, avatarImages) + GROUP_GAP;
   });
   if (model.omittedWinnerCount) {
-    drawOmittedWinners(ctx, model.displayedWinnerCount, model.omittedWinnerCount, y);
-    y += 72;
+    drawOmittedParticipants(ctx, model.displayedWinnerCount, model.omittedWinnerCount, '中奖用户', y);
+    y += OMISSION_NOTICE_SPACE;
+  }
+  if (model.reserveGroup) {
+    y += drawWinnerGroup(ctx, model.reserveGroup, null, y, avatarImages) + GROUP_GAP;
+    if (model.omittedReserveCount) {
+      drawOmittedParticipants(ctx, model.reserveGroup.winners.length, model.omittedReserveCount, '候补', y);
+      y += OMISSION_NOTICE_SPACE;
+    }
   }
   drawFairness(ctx, model, y);
-  y += 318;
+  y += FAIRNESS_SPACE;
   drawFooter(ctx, model, y);
   return canvas;
 }

@@ -223,7 +223,7 @@ export default function DrawResultSheet({
   async function shareAnnouncement() {
     try {
       await navigator.share({
-        title: '微博转发抽奖｜开奖公示',
+        title: announcementText.split('\n', 1)[0],
         text: announcementText,
       });
     } catch (error) {

@@ -33,11 +33,13 @@ test('buildResultPosterModel keeps complete prize and fairness information', () 
 
   assert.equal(model.drawLabel, '本链接第 2 次开奖');
   assert.equal(model.winnerCount, 3);
+  assert.equal(model.prizeCount, 1);
   assert.equal(model.groups.length, 1);
   assert.deepEqual(model.groups[0].winners.map((winner) => winner.name), ['sameko', 'Alice', '小蓝']);
   assert.equal(model.groups[0].winners[0].avatar, 'https://tvax3.sinaimg.cn/avatar.jpg?Expires=1');
   assert.equal(model.fairness.candidateCount, 20);
   assert.equal(model.fairness.eligibleCount, 18);
+  assert.equal(model.fairness.provider, '微博公开转发');
   assert.equal(model.fairness.algorithm, 'SHA-256 · Fisher–Yates');
   assert.equal(model.fairness.auditHash, 'audit-for-poster');
 });
@@ -99,8 +101,34 @@ test('result poster also caps prize groups and extreme canvas height', () => {
   const layout = measureResultPoster(model);
 
   assert.equal(model.winnerCount, 80);
+  assert.equal(model.prizeCount, 80);
   assert.equal(model.groups.length, 20);
   assert.equal(model.displayedWinnerCount, 20);
   assert.equal(model.omittedWinnerCount, 60);
   assert.ok(layout.height < 7000, `unexpected poster height: ${layout.height}`);
+});
+
+test('reserves have their own capped group and preserve the winner total', () => {
+  const model = buildResultPosterModel({
+    ...sample,
+    drawnAt: '',
+    practice: true,
+    sourceComplete: false,
+    backups: Array.from({ length: 18 }, (_, index) => ({
+      uid: `00${index}`,
+      screenName: '👩‍🎤候补用户',
+    })),
+  });
+
+  assert.equal(model.practice, true);
+  assert.equal(model.drawnAt, '时间未记录');
+  assert.equal(model.fairness.provider, '微博公开转发 · 名单未载完整');
+  assert.equal(model.winnerCount, 3);
+  assert.equal(model.reserveGroup.name, '候补名单');
+  assert.equal(model.reserveGroup.totalWinnerCount, 18);
+  assert.equal(model.reserveGroup.winners.length, 12);
+  assert.equal(model.reserveGroup.winners[0].uid, '000');
+  assert.equal(model.reserveGroup.winners[0].initial, '👩‍🎤');
+  assert.equal(model.omittedReserveCount, 6);
+  assert.ok(measureResultPoster(model).height > measureResultPoster(buildResultPosterModel(sample)).height);
 });

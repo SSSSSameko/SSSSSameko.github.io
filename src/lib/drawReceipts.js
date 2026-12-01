@@ -828,12 +828,14 @@ export function receiptWinnerRows(receiptInput) {
     rank: index + 1,
     uid: winner.uid,
     screenName: winner.screenName,
+    role: 'winner',
   })));
   const backupRows = receipt.backups.map((winner, index) => ({
     prize: '候补',
     rank: index + 1,
     uid: winner.uid,
     screenName: winner.screenName,
+    role: 'reserve',
   }));
   return [...winnerRows, ...backupRows];
 }
@@ -852,7 +854,7 @@ export function receiptWinnerText(receiptInput) {
     })
     .join('\n\n');
   const backupText = receipt.backups.length
-    ? `候补\n${receipt.backups.map((winner, index) => {
+    ? `候补名单\n${receipt.backups.map((winner, index) => {
       const name = winner.screenName || winner.uid || `候补用户 ${index + 1}`;
       const uid = winner.uid && winner.uid !== name ? `（UID ${winner.uid}）` : '';
       return `${index + 1}. ${name}${uid}`;

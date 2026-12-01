@@ -93,17 +93,17 @@ export function candidateLoadWarning(meta) {
   const total = knownDrawCount(meta.totalNumber);
   const visible = knownDrawCount(meta.visibleNumber);
   const range = total === null
-    ? `${visible === null ? '' : `已取得 ${visible} 条。`}上游总数未知，无法确认名单完整性，请核对后开奖。`
+    ? `${visible === null ? '' : `已取得 ${visible} 条。`}微博总数未知，无法确认名单完整性，请核对后开奖。`
     : visible !== null && visible < total
       ? `已取得 ${visible} / ${total} 条，仍差 ${total - visible} 条。` : '';
   if (Number(meta.identityUncertainCount) > 0) {
-    return `${range}部分转发缺少可核对的标识，无法确认跨渠道去重，请核对名单后开奖。`;
+    return `${range}部分转发可能重复，请核对名单后开奖。`;
   }
   if (meta.stopReason === 'stable-small-gap') {
-    return `${range}两次核对未发现新增，已停止自动补抓；可重新载入重试。`;
+    return `${range}两次核对都没有新增，可重新载入。`;
   }
   if (['within-tolerance', 'large-list-tolerance'].includes(meta.stopReason)) {
-    return `${range}已达到补抓停止阈值，当前为部分名单，请核对后开奖。`;
+    return `${range}目前只有部分名单，请核对后开奖。`;
   }
   const warnings = Array.isArray(meta.warnings)
     ? [...new Set(meta.warnings.map((item) => String(item || '').trim()).filter(Boolean))]

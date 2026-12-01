@@ -53,7 +53,7 @@ test('candidate load warning only keeps actionable limits', () => {
 test('exempting further retries still displays the actual missing count', () => {
   assert.match(candidateLoadWarning({ complete: false, totalNumber: 200, visibleNumber: 160, stopReason: 'large-list-tolerance' }), /仍差 40 条.*部分名单/);
   assert.match(candidateLoadWarning({ complete: false, totalNumber: 29, visibleNumber: 24, stopReason: 'stable-small-gap' }), /仍差 5 条.*两次核对.*重新载入/);
-  assert.match(candidateLoadWarning({ complete: false, totalNumber: 20, visibleNumber: 20, identityUncertainCount: 1 }), /无法确认跨渠道去重/);
+  assert.match(candidateLoadWarning({ complete: false, totalNumber: 20, visibleNumber: 20, identityUncertainCount: 1 }), /部分转发可能重复/);
 });
 
 test('unknown totals and unclassified incomplete results keep an explicit confirmation warning', () => {

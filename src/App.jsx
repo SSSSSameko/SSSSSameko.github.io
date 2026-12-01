@@ -82,7 +82,7 @@ import { COLORS, DEFAULT_PRIZES, MAX_DRAW_WINNERS, MAX_DRAW_RESULT_GROUPS, defau
 import { initialMotionPreference, shouldReduceMotion } from './lib/motionPreferences.js';
 import { rollingStore } from './lib/rollingCandidates.js';
 
-import { isWeiboStatusReference } from './lib/weiboStatus.js';
+import { isWeiboStatusReference, statusTokenFromReference } from './lib/weiboStatus.js';
 
 const sleep = (ms, signal) => new Promise((resolve, reject) => {
   let timer;
@@ -244,6 +244,7 @@ function App() {
   const [sourceMeta, setSourceMeta] = useState(null);
   const [loadedSource, setLoadedSource] = useState('');
   const [sourceInputDirty, setSourceInputDirty] = useState(false);
+  const [manualFileName, setManualFileName] = useState('');
   const [candidateLoadError, setCandidateLoadError] = useState('');
   const [currentStatusId, setCurrentStatusId] = useState('');
   const [currentStatusUrl, setCurrentStatusUrl] = useState('');
@@ -659,6 +660,7 @@ function App() {
   function updateManualInput(value) {
     if (value !== manualInput) invalidateDrawContext();
     setManualInput(value);
+    setManualFileName('');
     setSourceInputDirty(true);
     setCandidateLoadError('');
     setConfirmedSetup(null);
@@ -726,15 +728,10 @@ function App() {
     showStatus('已使用预置服务地址。', 'success');
   }
   function shouldForceCandidateRefresh(value, sourceValue = source) {
-    const target = String(value || '').trim();
-    const loadedUrl = String(sourceMeta?.statusUrl || '').trim();
-    const loadedId = String(sourceMeta?.statusId || '').trim();
-    return Boolean(
-      candidates.length
-      && loadedSource === sourceValue
-      && !sourceInputDirty
-      && (target === loadedUrl || target === loadedId || (loadedId && target.includes(loadedId))),
-    );
+    if (!sourceMeta || loadedSource !== sourceValue || sourceInputDirty) return false;
+    const target = statusTokenFromReference(value);
+    return Boolean(target && [statusUrl, sourceMeta.statusUrl, sourceMeta.statusId]
+      .some((reference) => statusTokenFromReference(reference) === target));
   }
 
   function prepareCandidateLoad(sourceValue, statusValue) {
@@ -868,10 +865,6 @@ function App() {
       if (!pendingLoad) return;
       if (pendingLoad.operation === 'append-manual') {
         applyManualAdditions(pendingLoad.additions, pendingLoad.reachedLimit);
-        return;
-      }
-      if (pendingLoad.operation === 'import-manual-file') {
-        applyManualFileImport(pendingLoad.text, pendingLoad.fileName);
         return;
       }
       safeLoadCandidates({ ...pendingLoad, confirmed: true });
@@ -1271,6 +1264,18 @@ function App() {
       statusUrlOverride = statusUrl,
       forceRefresh = false,
     } = options;
+    const effectiveSource = sourceOverride;
+    const effectiveStatusUrl = String(statusUrlOverride || '').trim();
+    let manualCandidates;
+    if (effectiveSource === 'manual') {
+      try {
+        manualCandidates = parseManualInput(manualInput);
+        if (!manualCandidates.length) throw new Error('请先粘贴或导入候选名单。');
+      } catch (error) {
+        showStatus(error.message, 'error');
+        return null;
+      }
+    }
     const activeOperation = repostLoadRef.current;
     if (activeOperation && !activeOperation.controller.signal.aborted) {
       showStatus('候选正在载入，请稍候或先取消当前任务。');
@@ -1279,8 +1284,6 @@ function App() {
     candidateLoadStartRef.current = true;
     setConfirmedSetup(null);
     setCandidateLoadError('');
-    const effectiveSource = sourceOverride;
-    const effectiveStatusUrl = String(statusUrlOverride || '').trim();
     window.clearTimeout(progressClearTimerRef.current);
     setProgress(null);
     const operation = effectiveSource === 'manual'
@@ -1300,19 +1303,18 @@ function App() {
     const loadRevision = ++candidateLoadRevisionRef.current;
     try {
       if (effectiveSource === 'manual') {
-        const parsed = parseManualInput(manualInput);
-        if (!parsed.length) throw new Error('请先粘贴或导入候选名单。');
         const manualMeta = { provider: 'manual', loadedAt: new Date().toISOString() };
-        setCandidates(parsed);
+        setCandidates(manualCandidates);
         setCurrentStatusId('');
         setCurrentStatusUrl('');
         acceptDrawCount(null, { idle: true });
         setSourceMeta(manualMeta);
         setLoadedSource('manual');
         setSourceInputDirty(false);
+        setManualFileName('');
         setCandidateLoadError('');
         setManualWinnerIds(new Set());
-        showStatus(`已导入 ${parsed.length} 位候选用户，请确认奖项设置。`, 'success');
+        showStatus(`已导入 ${manualCandidates.length} 位候选。`, 'success');
         if (jumpAfterLoad) jumpToPrizeSettings();
         return;
       }
@@ -1938,11 +1940,16 @@ function App() {
       showStatus('暂无可导出的获奖名单。', 'error');
       return;
     }
-    download(
-      `weibo-winners-${receipt.statusId || Date.now()}.csv`,
-      `\uFEFF${toCsv(rows, ['prize', 'rank', 'uid', 'screenName'])}`,
-    );
-    showStatus(`已导出 ${rows.length} 位获奖用户。`, 'success', { popup: true, title: '名单已导出' });
+    try {
+      download(
+        `weibo-winners-${receipt.statusId || Date.now()}.csv`,
+        `\uFEFF${toCsv(rows, ['prize', 'rank', 'uid', 'screenName', 'role'])}`,
+      );
+      const reserves = receipt.backups.length ? `、${receipt.backups.length} 名候补` : '';
+      showStatus(`已导出 ${receipt.total} 名中奖用户${reserves}。`, 'success', { popup: true, title: '名单已导出' });
+    } catch {
+      showStatus('名单导出失败，请重试。', 'error', { title: '导出失败' });
+    }
   }
 
   async function retrySaveReceipt(receiptInput) {
@@ -2012,23 +2019,19 @@ function App() {
       setIsCapturing(true);
       showStatus('正在生成开奖记录图。');
       await sleep(80);
-      const providerText = [
-        friendlyProviderText(receipt.sourceMeta?.providers || receipt.sourceMeta?.provider),
-        receipt.sourceMeta?.complete === false ? '仅含当前可见转发' : '',
-      ].filter(Boolean).join(' / ');
       const { createResultPoster } = await import('./lib/resultPoster.js');
       const canvas = await createResultPoster({
         results: receipt.results,
+        backups: receipt.backups,
         statusUrl: receipt.statusUrl,
         statusId: receipt.statusId,
-        drawnAt: receipt.drawnAt || new Date(),
+        drawnAt: receipt.drawnAt,
         seed: receipt.seed,
         auditHash: receipt.auditHash,
         candidateDigest: receipt.candidateDigest,
         candidateCount: receipt.candidateCount,
         candidateCountKnown: !receipt.sourceMeta?.legacyCountsIncomplete,
         eligibleCount: receipt.eligibleCount,
-        winnerCount: receipt.total,
         drawCount: receipt.drawNumber
           ? drawCountCopy({
             source: receipt.source,
@@ -2036,14 +2039,13 @@ function App() {
             completed: true,
           })
           : '未计入开奖次数',
-        totalNumber: receipt.sourceMeta?.totalNumber,
-        providerText,
+        practice: receipt.recordState === 'practice',
+        providerText: receipt.sourceMeta?.providers?.length
+          ? receipt.sourceMeta.providers : receipt.sourceMeta?.provider || receipt.source,
+        sourceComplete: receipt.sourceMeta?.complete,
         filterSummary: receipt.rules?.filters
           ? buildFilterSummary(receipt.rules.filters)
           : '未记录',
-        prizeSummary: receipt.results
-          .map((group) => `${group.prize.name} × ${group.winners.length}`)
-          .join(' / '),
       }, {
         brandAssetUrl: publicAsset('avatar-96.webp'),
         avatarProxyBase: apiBase,
@@ -2055,7 +2057,7 @@ function App() {
       window.setTimeout(() => URL.revokeObjectURL(imageUrl), 1000);
       showStatus('开奖记录图已生成。', 'success');
     } catch (error) {
-      showStatus(`开奖记录图生成失败：${error.message}`, 'error');
+      showStatus(`结果图保存失败：${error.message}`, 'error', { title: '保存失败' });
     } finally {
       capturingRef.current = false;
       setIsCapturing(false);
@@ -2073,20 +2075,8 @@ function App() {
     setLoadedSource('manual');
     setSourceInputDirty(false);
     setManualInput('');
+    setManualFileName('');
     showStatus(`已添加 ${additions.length} 位候选用户${reachedLimit ? '，名单已达到 20,000 人上限' : ''}。`, 'success');
-    return true;
-  }
-  function applyManualFileImport(text, fileName) {
-    if (source !== 'manual') {
-      if (!changeSource('manual', { confirmed: true })) return false;
-    } else if (!clearResult()) {
-      return false;
-    }
-    setManualInput(text);
-    setSourceInputDirty(true);
-    setCandidateLoadError('');
-    setConfirmedSetup(null);
-    showStatus(`已读取 ${fileName}，确认后可导入候选名单。`, 'success', { popup: true, title: '文件已读取' });
     return true;
   }
   function addManualNames() {
@@ -2143,21 +2133,11 @@ function App() {
     try {
       if (file.size > MAX_MANUAL_FILE_BYTES) throw new Error('文件不能超过 5 MB');
       const text = await file.text();
-      if (!mountedRef.current || candidateLoadRevisionRef.current !== inputRevision) return;
+      if (!mountedRef.current || candidateLoadRevisionRef.current !== inputRevision || source !== 'manual') return;
       if (refuseWhileBusy()) return;
-      if (hasCurrentResultToProtect()) {
-        requestCandidateReplacement({
-          operation: 'import-manual-file',
-          text,
-          fileName: file.name,
-        }, {
-          title: '清除当前结果？',
-          message: '当前已有开奖结果或尚未同步的结果。继续导入名单会清除当前结果，但不会删除服务器已保存的开奖记录。',
-          confirmLabel: '清除并导入',
-        });
-        return;
-      }
-      applyManualFileImport(text, file.name);
+      if (!text.trim()) throw new Error('文件没有内容');
+      updateManualInput(text);
+      setManualFileName(file.name);
     } catch (error) {
       showStatus(`文件读取失败：${error.message}`, 'error');
     } finally {
@@ -2369,6 +2349,7 @@ function App() {
         testApiConnection,
         showStatus,
         importCandidateFile,
+        manualFileName,
         addManualNames,
         exportCandidates,
         exportHistoryBackup,

@@ -30,7 +30,7 @@ function drawLabel(receipt) {
 }
 
 function groupedLines(receipt, numbered = false) {
-  return receipt.results
+  const groups = receipt.results
     .filter((group) => group.winners.length)
     .flatMap((group) => {
       const names = group.winners.map((winner, index) => (
@@ -42,6 +42,12 @@ function groupedLines(receipt, numbered = false) {
         ? [`【${group.prize.name}】`, ...names]
         : [`${group.prize.name}：${names.join('  ')}`];
     });
+  if (numbered && receipt.backups.length) {
+    groups.push('', '【候补名单】', ...receipt.backups.map((winner, index) => (
+      `${String(index + 1).padStart(2, '0')} ${winnerMention(winner, index)}`
+    )));
+  }
+  return groups;
 }
 
 function recordDetails(receipt) {
@@ -70,22 +76,24 @@ export function buildAnnouncementText(input = {}, template = 'concise') {
   const groups = groupedLines(receipt, selected === 'grouped' || selected === 'record');
   if (!groups.length) return '';
 
+  const practice = receipt.recordState === 'practice';
+  const label = drawLabel(receipt);
   const lines = [
-    selected === 'record'
+    practice ? '微博转发抽奖｜演练结果' : selected === 'record'
       ? '微博转发抽奖｜完整开奖记录'
       : '微博转发抽奖｜开奖公示',
   ];
   if (selected === 'record') {
     lines.push('');
     lines.push(...recordDetails(receipt));
-  } else if (selected === 'grouped' && drawLabel(receipt)) {
-    lines.push(drawLabel(receipt));
+  } else if (label && (practice || selected === 'grouped')) {
+    lines.push(label);
   }
   lines.push(
     '',
     ...groups,
     '',
-    selected === 'record' ? '以上为本次完整开奖记录。' : '请中奖用户留意后续私信。',
+    practice ? '仅供演练。' : selected === 'record' ? '以上为本次完整开奖记录。' : '请中奖用户留意后续私信。',
   );
   if (receipt.statusUrl) lines.push('', `原微博：${receipt.statusUrl}`);
   return lines.join('\n');

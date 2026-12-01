@@ -247,22 +247,24 @@ test('concurrent manual saves allocate once per receipt inside the history trans
   assert.deepEqual(numbers, { first: 6, second: 7 });
 });
 
-test('winner exports keep prize order, rank and identity', () => {
+test('winner exports keep prize order, rank and identity and distinguish reserves', () => {
   const receipt = {
     results: [{
-      prize: { name: '一等奖' },
+      prize: { name: '候补' },
       winners: [
         { uid: '100', screenName: '小花' },
         { uid: '', screenName: '小蓝' },
       ],
     }],
+    backups: [{ uid: '00301', screenName: '小绿' }],
   };
 
   assert.deepEqual(receiptWinnerRows(receipt), [
-    { prize: '一等奖', rank: 1, uid: '100', screenName: '小花' },
-    { prize: '一等奖', rank: 2, uid: '', screenName: '小蓝' },
+    { prize: '候补', rank: 1, uid: '100', screenName: '小花', role: 'winner' },
+    { prize: '候补', rank: 2, uid: '', screenName: '小蓝', role: 'winner' },
+    { prize: '候补', rank: 1, uid: '00301', screenName: '小绿', role: 'reserve' },
   ]);
-  assert.equal(receiptWinnerText(receipt), '一等奖\n1. 小花（UID 100）\n2. 小蓝');
+  assert.equal(receiptWinnerText(receipt), '候补\n1. 小花（UID 100）\n2. 小蓝\n\n候补名单\n1. 小绿（UID 00301）');
 });
 
 test('normalizeDrawReceipt preserves complete prize groups and audit fields', () => {
