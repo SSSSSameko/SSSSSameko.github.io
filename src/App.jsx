@@ -62,7 +62,7 @@ import { normalizeFeedbackSubmission } from './lib/feedback.js';
 import AppWorkspace from './components/AppWorkspace.jsx';
 import { useBackendStatus } from './hooks/useBackendStatus.js';
 import { useDrawCount } from './hooks/useDrawCount.js';
-import { validateRepostResult } from './lib/repostResponse.js';
+import { knownDrawCount, validateRepostResult } from './lib/repostResponse.js';
 import { countEligibleUsers, uniqueWinnerPool } from './lib/drawPool.js';
 import {
   apiError,
@@ -74,6 +74,7 @@ import {
   presetApiBase,
   readApiResponse,
   requestApi,
+  responseRetryAfterMs,
   savedApiKey,
   saveApiKey,
 } from './lib/browserApi.js';
@@ -118,6 +119,10 @@ function stopRepostLoad(operation) {
   operation.cancelIntent = true;
   operation.controller.abort();
   operation.cancelServer?.();
+}
+
+function isConfirmedEmptyRepostList(meta) {
+  return meta?.complete === true && knownDrawCount(meta.totalNumber) === 0;
 }
 
 async function warmDrawAvatars(candidates, apiBase, signal) {
@@ -1170,13 +1175,12 @@ function App() {
       throw new DOMException('候选载入已取消', 'AbortError');
     }
     let lastProgress = started.progress || { percent: 3, message: '任务已创建' };
-    if (started.delivery === 'shared-running') {
-      lastProgress = { ...lastProgress, message: `已合并到同一微博的载入任务 · ${lastProgress.message}` };
-    } else if (started.delivery === 'recent-snapshot') {
-      lastProgress = { ...lastProgress, message: '正在读取刚刚载入的候选快照' };
+    if (started.delivery === 'recent-snapshot') {
+      lastProgress = { ...lastProgress, message: '正在读取名单' };
     }
     const deadline = Date.now() + REPOST_JOB_TIMEOUT_MS;
     let reconnectAttempts = 0;
+    let pollDelay = REPOST_JOB_POLL_MS;
     setProgress(lastProgress);
     if (started.status === 'done' && started.result) {
       return {
@@ -1185,12 +1189,11 @@ function App() {
       };
     }
     while (true) {
-      if (operation.controller.signal.aborted) throw new DOMException('候选载入已取消', 'AbortError');
-      if (Date.now() > deadline) {
+      await sleep(Math.max(0, Math.min(pollDelay, deadline - Date.now())), operation.controller.signal);
+      if (Date.now() >= deadline) {
         operation.cancelServer?.();
-        throw new Error('抓取任务等待时间过长，服务器已停止本次任务。');
+        throw new Error('等待名单超时，请稍后重试。');
       }
-      await sleep(REPOST_JOB_POLL_MS, operation.controller.signal);
       let response;
       let json;
       try {
@@ -1203,17 +1206,23 @@ function App() {
           throw apiError(json.error || '抓取进度读取失败', response.status);
         }
         reconnectAttempts = 0;
+        pollDelay = REPOST_JOB_POLL_MS;
       } catch (error) {
         if (operation.controller.signal.aborted || error?.name === 'AbortError') throw error;
         const statusCode = Number(error?.status || response?.status || 0);
         const retryable = !statusCode || statusCode === 429 || statusCode >= 500;
         if (!retryable || reconnectAttempts >= REPOST_JOB_RECONNECT_ATTEMPTS) throw error;
         reconnectAttempts += 1;
+        const limited = statusCode === 429;
+        const backoff = REPOST_JOB_RECONNECT_BASE_MS * reconnectAttempts;
+        const retryAfter = responseRetryAfterMs(response);
+        pollDelay = limited && !retryAfter
+          ? REPOST_JOB_POLL_MS + backoff
+          : Math.max(REPOST_JOB_POLL_MS, backoff, retryAfter);
         setProgress({
           ...lastProgress,
-          message: `连接暂时中断，正在重新读取任务（${reconnectAttempts}/${REPOST_JOB_RECONNECT_ATTEMPTS}）`,
+          message: limited ? '读取进度太频繁，稍后继续。' : '连接暂时中断，稍后继续读取进度。',
         });
-        await sleep(REPOST_JOB_RECONNECT_BASE_MS * reconnectAttempts, operation.controller.signal);
         continue;
       }
       lastProgress = json.progress || lastProgress;
@@ -1330,18 +1339,18 @@ function App() {
       setLoadedSource(effectiveSource);
       setSourceInputDirty(false);
       setCandidateLoadError('');
-      const deliveryText = json.meta?.delivery === 'recent-snapshot'
-        ? '已复用刚刚完成的候选快照。'
-        : json.meta?.delivery === 'shared-running'
-          ? '本次与同一微博的载入任务合并完成。'
-          : '';
-      const headText = Number(json.meta?.headAddedCount || 0) > 0
-        ? `完成前补入 ${Number(json.meta.headAddedCount)} 条新转发。`
-        : json.meta?.headReconciled
-          ? '完成前已复核最新转发。'
-          : '';
-      showStatus(`已载入 ${json.candidates?.length || 0} 条可见转发。${deliveryText}${headText}请确认奖项后开奖。`, 'success');
-      if (jumpAfterLoad) jumpToPrizeSettings();
+      const count = loadedCandidates.length;
+      if (count === 0) {
+        setProgress(null);
+        showStatus(isConfirmedEmptyRepostList(json.meta)
+          ? '这条微博暂无转发。'
+          : '本次未载入转发，可重试或手动导入名单。');
+      } else {
+        const loadedText = `已载入 ${count.toLocaleString()} 条转发。`;
+        if (json.meta?.complete === false) showStatus(`${loadedText}请先核对名单。`);
+        else showStatus(loadedText, 'success');
+        if (jumpAfterLoad) jumpToPrizeSettings();
+      }
       if (mountedRef.current && effectiveSource === 'official') setAccessToken('');
     } catch (error) {
       if (!isCurrentCandidateLoad(loadRevision, operation)) return null;
@@ -2209,6 +2218,7 @@ function App() {
     blocklistCount: rules.blocked.size,
   });
   const candidateLoadCompleted = Boolean(sourceMeta && loadedSource === source && !sourceInputDirty && !candidateLoadError);
+  const candidateEmptyConfirmed = candidateLoadCompleted && !hasCandidates && isConfirmedEmptyRepostList(sourceMeta);
   const candidateWarningText = candidateLoadWarning(sourceMeta);
   const loadedTime = shortLoadedTime(sourceMeta?.loadedAt);
   const candidateCutoff = candidateCutoffInfo(sourceMeta?.loadedAt);
@@ -2292,6 +2302,7 @@ function App() {
         candidateSourceReady,
         filterSummary,
         candidateLoadCompleted,
+        candidateEmptyConfirmed,
         candidateLoadError,
         candidateWarningText,
         candidateFreshnessText,

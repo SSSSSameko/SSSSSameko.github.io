@@ -320,6 +320,7 @@ export default function AppWorkspace({ controller: c }) {
     loadCompleted: c.candidateLoadCompleted,
     statusUrl: c.statusUrl,
   });
+  const emptyCandidateTitle = c.candidateEmptyConfirmed ? '暂无转发' : '本次未载入转发';
   const visibleWinners = c.results
     .flatMap((item) => item.winners.map((winner) => ({
       candidate: winner,
@@ -485,7 +486,7 @@ export default function AppWorkspace({ controller: c }) {
                               : !c.candidateSourceReady
                               ? '请载入当前来源'
                               : c.drawSetupConfirmed ? '已准备开奖' : '请确认奖项'
-                            : c.candidateLoadCompleted ? '未找到可见候选' : '等待载入候选'}
+                            : c.candidateLoadCompleted ? emptyCandidateTitle : '等待载入候选'}
                   </span>
                   <strong>
                      {c.hasCandidates
@@ -508,6 +509,7 @@ export default function AppWorkspace({ controller: c }) {
                       state={intakeState}
                       progress={c.progress}
                       error={c.candidateLoadError}
+                      emptyConfirmed={c.candidateEmptyConfirmed}
                       prizeCount={c.normalizedPrizes.length}
                       slots={c.totalSlots}
                     />
@@ -767,9 +769,9 @@ export default function AppWorkspace({ controller: c }) {
         <section id="root-view-candidates" role="tabpanel" aria-label="名单" className={`root-view ${c.activeTab === 'candidates' ? 'is-active' : ''}`} data-root-view="candidates" hidden={c.activeTab !== 'candidates'}>
           {mountedTabs.has('candidates') && <div className="root-scroll">
             <header className="large-title">
-              <span className={`title-status ${c.candidateLoadError || c.candidateWarningText ? 'warning' : c.hasCandidates ? '' : 'neutral'}`}><i /> {c.candidateLoadError ? '候选名单未更新' : c.candidateWarningText ? '名单范围需核对' : c.hasCandidates ? '名单已载入' : c.candidateLoadCompleted ? '候选检查已完成' : '尚未载入候选'}</span>
+              <span className={`title-status ${c.candidateLoadError || c.candidateWarningText ? 'warning' : c.hasCandidates ? '' : 'neutral'}`}><i /> {c.candidateLoadError ? '候选名单未更新' : c.candidateWarningText && c.hasCandidates ? '名单范围需核对' : c.hasCandidates ? '名单已载入' : c.candidateLoadCompleted ? emptyCandidateTitle : '尚未载入候选'}</span>
               <h1>候选名单</h1>
-              <p>{c.hasCandidates ? c.candidateLoadError ? `刷新未完成：${c.candidateLoadError}` : `${c.eligibleUserCount.toLocaleString()} 人符合当前筛选规则 · ${c.candidateFreshnessText}` : c.candidateLoadError ? c.candidateLoadError : c.candidateLoadCompleted ? '当前来源没有返回可见候选，可更新名单或改用手动导入' : '从微博载入，也可手动填写或导入文件'}</p>
+              <p>{c.hasCandidates ? c.candidateLoadError ? `刷新未完成：${c.candidateLoadError}` : `${c.eligibleUserCount.toLocaleString()} 人符合当前筛选规则 · ${c.candidateFreshnessText}` : c.candidateLoadError ? c.candidateLoadError : c.candidateLoadCompleted ? '可重新载入，或手动导入名单' : '从微博载入，也可手动填写或导入文件'}</p>
             </header>
 
             <section className="content-section v3-source-section">
@@ -853,7 +855,7 @@ export default function AppWorkspace({ controller: c }) {
                 <div className="v3-section-empty v3-candidate-empty">
                   <span>{I.users}</span>
                   <div>
-                    <strong>{c.hasCandidates ? '没有匹配的候选用户' : c.candidateLoadError ? '候选载入未完成' : c.candidateLoadCompleted ? '没有找到可见候选' : '候选名单为空'}</strong>
+                    <strong>{c.hasCandidates ? '没有匹配的候选用户' : c.candidateLoadError ? '候选载入未完成' : c.candidateLoadCompleted ? emptyCandidateTitle : '候选名单为空'}</strong>
                     <small>{c.hasCandidates ? '调整搜索或筛选条件后再查看' : c.candidateLoadError ? '请重新载入候选名单后再继续' : c.candidateLoadCompleted ? '可以更新当前来源，或切换为手动名单' : '载入名单后，候选用户会显示在这里'}</small>
                     {!c.hasCandidates && (
                       <button className="v3-empty-action" type="button" onClick={() => c.selectCandidateSource('manual')}>

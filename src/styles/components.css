@@ -2428,7 +2428,6 @@ button {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.flow-legal-date,
 .flow-settings-caption {
   margin: 0 0 7px;
   color: var(--live-secondary);
@@ -2544,7 +2543,7 @@ button {
   font-weight: 700;
 }
 
-.flow-update-entry header small,
+.flow-update-entry header time,
 .flow-update-entry header > span {
   color: var(--live-secondary);
   font-size: 11px;

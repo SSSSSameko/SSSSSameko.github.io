@@ -26,15 +26,24 @@ try {
     await page.goto(url);
     await page.getByRole('tab', { name: '名单', exact: true }).click();
     await page.getByRole('button', { name: '手动名单', exact: true }).click();
-    await page.getByRole('textbox', { name: '手动候选名单' }).fill('小雨\n山茶');
+    await page.getByRole('textbox', { name: '手动候选名单' }).fill('uid,screenName\n1001,小雨\n1002,山茶\n1003,1003');
     await page.getByRole('button', { name: '替换名单', exact: true }).click();
     await page.getByText('山茶', { exact: true }).first().waitFor();
+    await page.getByRole('button', { name: /候选用户 3.*UID 1003/ }).click();
+    const candidate = page.getByRole('dialog', { name: '候选详情' });
+    assert.equal(await candidate.getByRole('button', { name: '复制昵称' }).count(), 0);
+    assert.equal(await candidate.getByRole('button', { name: '复制 UID' }).isVisible(), true);
+    await candidate.getByRole('button', { name: '关闭候选详情' }).click();
 
     await page.getByRole('tab', { name: '更多', exact: true }).click();
     await page.locator('.app-summary').click();
     await page.getByRole('dialog', { name: '关于此应用' }).getByRole('button', { name: /更新日志/ }).click();
     const updates = page.getByRole('dialog', { name: '更新日志' });
     const article = updates.locator('article').first();
+    const date = article.locator('time');
+    assert.equal(await date.innerText(), release.date);
+    assert.equal(await date.getAttribute('datetime'), release.rawDate);
+    assert.equal(await updates.getByText(release.date).count(), 1);
     assert.equal(await article.locator('h3').innerText(), release.title);
     assert.deepEqual(await article.locator('li').allTextContents(), release.items);
     await article.locator('li').last().scrollIntoViewIfNeeded();

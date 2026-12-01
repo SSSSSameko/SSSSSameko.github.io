@@ -12,11 +12,22 @@ import {
   savedApiKey,
   readApiResponse,
   requestApi,
+  responseRetryAfterMs,
 } from './browserApi.js';
 
 const nativeFetch = globalThis.fetch;
 const originalWindow = globalThis.window;
 const originalLocation = globalThis.location;
+
+test('reads status retry delays in seconds or as an HTTP date', () => {
+  const now = Date.parse('Wed, 09 Oct 2019 10:00:00 GMT');
+  const response = (retryAfter) => new Response('', { headers: { 'retry-after': retryAfter } });
+  assert.equal(responseRetryAfterMs(response('5'), now), 5000);
+  assert.equal(responseRetryAfterMs(response('Wed, 09 Oct 2019 10:00:04 GMT'), now), 4000);
+  assert.equal(responseRetryAfterMs(response('Wed, 09 Oct 2019 09:59:59 GMT'), now), 0);
+  assert.equal(responseRetryAfterMs(response('invalid'), now), 0);
+  assert.equal(responseRetryAfterMs(undefined, now), 0);
+});
 let storage;
 let timers;
 

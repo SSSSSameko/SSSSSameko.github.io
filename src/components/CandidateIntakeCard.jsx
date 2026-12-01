@@ -1,13 +1,15 @@
 import { icons as I } from './ui/icons.jsx';
 
-function cardContent(state, progress, error) {
+function cardContent(state, progress, error, emptyConfirmed) {
   switch (state) {
     case 'loading': {
       const percent = Math.max(0, Math.min(100, Math.round(progress?.percent || 0)));
       return [percent + '%', progress?.message || '正在读取可见转发'];
     }
     case 'checked-empty':
-      return ['未找到候选', '本次查询没有返回可见转发'];
+      return emptyConfirmed
+        ? ['暂无转发', '微博显示 0 条转发']
+        : ['本次未载入转发', '可重新载入或手动导入名单'];
     case 'error':
       return ['载入失败', error];
     case 'link-ready':
@@ -17,8 +19,8 @@ function cardContent(state, progress, error) {
   }
 }
 
-export default function CandidateIntakeCard({ state, progress, error, prizeCount, slots }) {
-  const [title, detail] = cardContent(state, progress, error);
+export default function CandidateIntakeCard({ state, progress, error, emptyConfirmed, prizeCount, slots }) {
+  const [title, detail] = cardContent(state, progress, error, emptyConfirmed);
   return (
     <div className="v3-intake-deck-frame">
       <div className="candidate-deck v3-intake-deck">

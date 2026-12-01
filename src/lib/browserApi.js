@@ -111,6 +111,14 @@ export function apiError(message, status) {
   return error;
 }
 
+export function responseRetryAfterMs(response, now = Date.now()) {
+  const retryAfter = response?.headers.get('retry-after')?.trim();
+  if (!retryAfter) return 0;
+  if (/^\d+$/.test(retryAfter)) return Number(retryAfter) * 1000;
+  const timestamp = Date.parse(retryAfter);
+  return Number.isFinite(timestamp) ? Math.max(0, timestamp - now) : 0;
+}
+
 export async function readApiResponse(response, label = '服务') {
   const lifecycle = apiResponseLifecycles.get(response);
   let text;

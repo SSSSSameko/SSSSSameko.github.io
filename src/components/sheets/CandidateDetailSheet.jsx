@@ -31,7 +31,8 @@ export default function CandidateDetailSheet({ entry, apiBase, onClose, onCopy }
 
   if (!entry?.candidate) return null;
   const { candidate } = entry;
-  const name = candidate.screenName || candidate.uid || '候选用户';
+  const nickname = String(candidate.screenName || '').trim();
+  const name = nickname && nickname !== String(candidate.uid) ? nickname : '';
   const sourceText = friendlyProviderText(candidate.source) || '候选名单';
   const createdAt = formattedCandidateTime(candidate.createdAt);
 
@@ -62,7 +63,7 @@ export default function CandidateDetailSheet({ entry, apiBase, onClose, onCopy }
               <span className={entry.eligible ? 'is-eligible' : 'is-excluded'}>
                 {entry.eligible ? '可参与本轮抽奖' : entry.reasonLabel}
               </span>
-              <strong>{name}</strong>
+              <strong>{name || '候选用户'}</strong>
               <small>{candidate.uid ? `UID ${candidate.uid}` : sourceText}</small>
             </div>
           </div>
@@ -82,9 +83,11 @@ export default function CandidateDetailSheet({ entry, apiBase, onClose, onCopy }
           )}
 
           <div className="candidate-detail-actions">
-            <button type="button" aria-label="复制昵称" onClick={() => copyField(name, 'name', '昵称已复制。')}>
-              {I.copy} {copiedField === 'name' ? '已复制' : '复制昵称'}
-            </button>
+            {name && (
+              <button type="button" aria-label="复制昵称" onClick={() => copyField(name, 'name', '昵称已复制。')}>
+                {I.copy} {copiedField === 'name' ? '已复制' : '复制昵称'}
+              </button>
+            )}
             {candidate.uid && (
               <button type="button" aria-label="复制 UID" onClick={() => copyField(String(candidate.uid), 'uid', 'UID 已复制。')}>
                 {I.copy} {copiedField === 'uid' ? '已复制' : '复制 UID'}

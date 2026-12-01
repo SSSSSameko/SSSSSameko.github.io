@@ -37,6 +37,7 @@ export default function CandidateList({ candidates, evaluations, apiBase, onSele
         {candidates.slice(offset, offset + PAGE_SIZE).map((candidate, index) => {
           const entry = evaluations.get(candidate) || { candidate, eligible: true };
           const position = offset + index + 1;
+          const nickname = String(candidate.screenName || '').trim();
           return (
             <button
               key={`${candidate.id || candidate.uid || candidate.screenName}-${position}`}
@@ -45,7 +46,7 @@ export default function CandidateList({ candidates, evaluations, apiBase, onSele
             >
               <CandidateAvatar candidate={candidate} className="candidate-avatar-list" apiBase={apiBase} decorative />
               <span>
-                <strong>{candidate.screenName || candidate.uid || `候选用户 ${position}`}</strong>
+                <strong>{nickname && nickname !== String(candidate.uid) ? nickname : `候选用户 ${position}`}</strong>
                 <small>{candidate.uid ? `UID ${candidate.uid}` : friendlyProviderText(candidate.source) || '候选名单'}</small>
               </span>
               <span className={entry.eligible ? 'status-badge' : 'status-badge is-excluded'}>

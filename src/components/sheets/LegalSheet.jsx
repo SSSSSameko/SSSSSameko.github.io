@@ -8,7 +8,10 @@ function UpdateEntry({ entry }) {
   return (
     <article className="flow-update-entry">
       <header>
-        <div><strong>版本 {entry.version}</strong><small>{entry.date}</small></div>
+        <div>
+          <strong>版本 {entry.version}</strong>
+          <time dateTime={entry.rawDate}>{entry.date}</time>
+        </div>
         <span>{entry.label}</span>
       </header>
       <h3>{entry.title}</h3>
@@ -37,7 +40,6 @@ export default function LegalSheet({ document, onClose, onOpenPrivacyRequest, on
     >
       {(close) => (
         <>
-          {document.key === 'updates' && document.updates?.[0]?.date && <p className="flow-legal-date">更新日期：{document.updates[0].date}</p>}
           {document.updates ? (
             <>
               <div className="flow-update-list">
