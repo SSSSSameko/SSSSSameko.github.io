@@ -1,0 +1,1051 @@
+:root {
+  --motion-press: 140ms;
+  --motion-control: 220ms;
+  --motion-sheet: 300ms;
+}
+
+/* Controls */
+
+.brand-button,
+.navbar-actions button,
+.root-tabbar button,
+.primary-button,
+.v3-primary-action,
+.list-row,
+.compact-records button,
+.people-list button,
+.history-list button,
+.app-summary,
+.show-more-button,
+.result-buttons button,
+.flow-sheet button,
+.receipt-sheet button,
+.v3-alert-dialog button,
+.flow-notice button,
+.segmented-control button,
+.v3-filter-presets button,
+.v3-disclosure {
+  transition:
+    transform var(--motion-press) var(--ease-out),
+    opacity var(--motion-press) var(--ease-out),
+    color var(--motion-control) var(--ease-out),
+    background-color var(--motion-control) var(--ease-out),
+    border-color var(--motion-control) var(--ease-out),
+    box-shadow var(--motion-control) var(--ease-out);
+}
+
+.brand-button svg,
+.navbar-actions button svg,
+.root-tabbar button svg,
+.list-row > svg:last-child,
+.app-summary > svg:last-child,
+.v3-text-action svg,
+.v3-disclosure svg,
+.receipt-audit summary svg {
+  transition:
+    transform var(--motion-control) var(--ease-drawer),
+    opacity var(--motion-control) var(--ease-out),
+    color var(--motion-control) var(--ease-out);
+}
+
+.brand-button:active,
+.navbar-actions button:active,
+.primary-button:active,
+.v3-primary-action:active,
+.list-row:active,
+.compact-records button:active,
+.people-list button:active,
+.history-list button:active,
+.app-summary:active,
+.show-more-button:active,
+.result-buttons button:active,
+.flow-sheet button:active,
+.receipt-sheet button:active,
+.v3-alert-dialog button:active {
+  opacity: 0.88;
+  transform: scale(0.97);
+}
+
+.root-tabbar button:active {
+  transform: scale(0.96);
+}
+
+.flow-sheet-close:active,
+.receipt-close:active,
+.flow-notice > button:active {
+  transform: scale(0.9);
+}
+
+.v3-primary-action:disabled,
+button:disabled {
+  transform: none;
+}
+
+.v3-primary-action {
+  transition:
+    transform var(--motion-press) var(--ease-out),
+    opacity var(--motion-press) var(--ease-out),
+    color var(--motion-control) var(--ease-out),
+    background-color var(--motion-control) var(--ease-out),
+    border-color var(--motion-control) var(--ease-out),
+    box-shadow var(--motion-control) var(--ease-out);
+}
+
+.v3-disclosure[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.v3-filter-presets button.is-active {
+  animation: selection-settle 220ms var(--ease-drawer) both;
+}
+
+.segmented-control {
+  --segment-index: 0;
+  position: relative;
+  isolation: isolate;
+  border: 0.5px solid rgba(53, 58, 70, 0.07);
+  background: rgba(229, 231, 237, 0.72);
+  box-shadow:
+    inset 0 1px 2px rgba(48, 52, 63, 0.055),
+    0 1px 0 rgba(255, 255, 255, 0.84);
+}
+
+.segmented-control .segmented-highlight {
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border: 0.5px solid rgba(255, 255, 255, 0.96);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 2px 7px rgba(31, 35, 45, 0.11),
+    inset 0 1px 0 #fff;
+  pointer-events: none;
+  transform: translateX(calc(var(--segment-index) * 100%));
+  transition:
+    transform 280ms var(--ease-drawer),
+    box-shadow 180ms var(--ease-out);
+}
+
+.segmented-control button {
+  position: relative;
+  z-index: 1;
+}
+
+.segmented-control button.is-active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.v3-toggle-list > label input {
+  transition:
+    background-color 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+
+.v3-toggle-list > label input::after {
+  transition:
+    transform 280ms var(--ease-drawer),
+    box-shadow 180ms var(--ease-out);
+}
+
+.v3-toggle-list > label:active input::after {
+  box-shadow: 0 2px 8px rgba(29, 31, 38, 0.28);
+}
+
+.v3-link-field input,
+.v3-textarea,
+.v3-form-group input,
+.v3-form-group textarea,
+.flow-field-block input,
+.flow-field-block textarea,
+.search-field {
+  transition:
+    border-color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.v3-textarea,
+.v3-source-form,
+.v3-section-empty {
+  animation: disclosure-content-in 240ms var(--ease-out) both;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navbar-actions button:hover,
+  .result-buttons button:hover,
+  .flow-sheet-close:hover,
+  .receipt-close:hover {
+    background-color: rgba(255, 255, 255, 0.72);
+    transform: translateY(-1px);
+  }
+
+  .list-row:hover,
+  .compact-records > button:hover,
+  .people-list > button:hover,
+  .history-list button:hover,
+  .app-summary:hover {
+    background-color: rgba(118, 118, 128, 0.055);
+  }
+
+  .root-tabbar button:hover:not(.is-active) {
+    color: var(--live-ink);
+  }
+
+  .list-row:hover > svg:last-child,
+  .app-summary:hover > svg:last-child,
+  .v3-text-action:hover svg {
+    transform: translateX(2px);
+  }
+
+  .v3-primary-action:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-color-scheme: dark) and (hover: hover) and (pointer: fine) {
+  .navbar-actions button:hover,
+  .result-buttons button:hover,
+  .flow-sheet-close:hover,
+  .receipt-close:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+}
+
+/* Navigation */
+
+.root-navbar,
+.root-tabbar {
+  animation: chrome-enter 260ms var(--ease-out) both;
+  transition:
+    transform 300ms var(--ease-drawer),
+    opacity 240ms var(--ease-out),
+    box-shadow 260ms var(--ease-out);
+}
+
+.root-view.is-active .root-scroll {
+  animation: root-page-enter 140ms var(--ease-out) both;
+}
+
+.title-status.is-busy i {
+  animation: status-pulse 760ms var(--ease-in-out) infinite alternate;
+}
+
+.app-shell.stack-open .root-navbar {
+  opacity: 0.78;
+  transform: translateY(-7px) scale(0.97);
+}
+
+.app-shell.stack-open .root-tabbar {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(100% + var(--safe-bottom) + 12px));
+}
+
+.app-shell.stack-open .root-pages {
+  border-radius: 30px 30px 0 0;
+  opacity: 0.86;
+  transform: translateY(-10px) scale(0.965);
+}
+
+.root-pages {
+  border-radius: 0;
+  transform-origin: center top;
+  transition:
+    transform 300ms var(--ease-drawer),
+    opacity 220ms var(--ease-out),
+    border-radius 300ms var(--ease-drawer);
+}
+
+.flow-guide-row,
+.v3-prize-item {
+  animation: list-item-enter 260ms var(--ease-out) both;
+}
+
+.flow-guide-row:nth-child(2),
+.v3-prize-item:nth-child(2) {
+  animation-delay: 35ms;
+}
+
+.flow-guide-row:nth-child(3),
+.v3-prize-item:nth-child(3) {
+  animation-delay: 70ms;
+}
+
+.flow-guide-row:nth-child(4),
+.v3-prize-item:nth-child(4) {
+  animation-delay: 105ms;
+}
+
+/* Sheets and notices */
+
+.flow-sheet-backdrop,
+.receipt-backdrop {
+  --sheet-scrim: 0.24;
+  background: rgb(24 25 29 / var(--sheet-scrim));
+  opacity: 1;
+  animation: none;
+  transition:
+    opacity var(--sheet-exit-duration, 220ms) var(--ease-out),
+    background-color 120ms linear;
+}
+
+.flow-sheet,
+.receipt-sheet {
+  opacity: 1;
+  animation: none;
+  transform: translate3d(0, var(--sheet-drag-y, 0px), 0) scale(var(--sheet-drag-scale, 1));
+  transform-origin: center bottom;
+  transition:
+    transform var(--motion-sheet) var(--ease-drawer),
+    opacity 220ms var(--ease-out),
+    border-radius var(--motion-sheet) var(--ease-drawer);
+}
+
+@starting-style {
+  .flow-sheet-backdrop,
+  .receipt-backdrop {
+    opacity: 0;
+  }
+
+  .flow-sheet,
+  .receipt-sheet {
+    opacity: 0;
+    transform: translate3d(0, 36px, 0) scale(0.97);
+  }
+}
+
+.flow-sheet-backdrop.is-closing,
+.receipt-backdrop.is-closing {
+  opacity: 0;
+  animation: none;
+  transition-duration: var(--sheet-exit-duration, 190ms);
+}
+
+.flow-sheet-backdrop.is-closing .flow-sheet,
+.receipt-backdrop.is-closing .receipt-sheet {
+  opacity: 0;
+  animation: none;
+  transform: translate3d(0, 22px, 0) scale(0.986);
+  transition-duration: 190ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.flow-sheet.is-dragging,
+.receipt-sheet.is-dragging {
+  cursor: grabbing;
+  transition: none;
+  will-change: transform;
+}
+
+.flow-sheet.is-drag-dismissing,
+.receipt-sheet.is-drag-dismissing {
+  pointer-events: none;
+  transition-duration: var(--sheet-exit-duration, 180ms);
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.flow-sheet-grabber,
+.receipt-grabber {
+  position: relative;
+  width: 58px;
+  height: 22px;
+  margin: -4px auto 1px;
+  border-radius: 12px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.flow-sheet-grabber::before,
+.receipt-grabber::before {
+  position: absolute;
+  top: 8px;
+  left: 11px;
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(60, 60, 67, 0.22);
+  content: "";
+}
+
+.flow-sheet-body > :nth-child(n + 1) {
+  animation: sheet-content-enter 300ms var(--ease-out) both;
+  animation-delay: 80ms;
+}
+
+.flow-sheet-body > :nth-child(n + 2) {
+  animation-delay: 115ms;
+}
+
+.flow-sheet-body > :nth-child(n + 3) {
+  animation-delay: 150ms;
+}
+
+.v3-alert-dialog {
+  animation: alert-materialize 300ms var(--ease-drawer) both;
+}
+
+.flow-notice {
+  animation: notice-materialize 300ms var(--ease-out) both;
+}
+
+.flow-sheet-title > span,
+.receipt-title-icon {
+  animation: icon-settle 360ms var(--ease-drawer) 90ms both;
+}
+
+.receipt-summary {
+  animation: receipt-summary-enter 420ms var(--ease-drawer) 90ms both;
+}
+
+.receipt-stack-avatar,
+.receipt-stack-more {
+  animation-duration: 320ms;
+}
+
+.receipt-prize {
+  animation-duration: 340ms;
+}
+
+.receipt-winner.is-animated {
+  animation-duration: 280ms;
+}
+
+.receipt-audit details[open] dl,
+.receipt-audit details[open] a {
+  animation: disclosure-content-in 240ms var(--ease-out) both;
+}
+
+/* Draw */
+
+.draw-studio {
+  transform-origin: center top;
+  transition:
+    border-color 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out),
+    background-color 260ms var(--ease-out);
+}
+
+.draw-studio:focus-within {
+  box-shadow:
+    0 22px 52px rgba(45, 52, 66, 0.105),
+    0 3px 10px rgba(45, 52, 66, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.app-shell[data-intake-state="loading"] .draw-studio {
+  border-color: rgba(10, 124, 255, 0.12);
+  box-shadow:
+    0 24px 58px rgba(45, 52, 66, 0.12),
+    0 4px 14px rgba(10, 124, 255, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.app-shell[data-intake-state="ready"] .draw-studio {
+  animation: studio-resolve 380ms var(--ease-drawer) both;
+}
+
+.draw-scene,
+.draw-scene::before,
+.draw-scene::after,
+.candidate-deck,
+.v3-intake-controls,
+.draw-specs,
+.v3-draw-count,
+.draw-control {
+  transition:
+    transform 360ms var(--ease-drawer),
+    opacity 220ms var(--ease-out),
+    background-color 260ms var(--ease-out),
+    border-color 260ms var(--ease-out),
+    box-shadow 300ms var(--ease-out);
+}
+
+.v3-intake-scene.has-link .candidate-deck {
+  animation: none;
+  transform: translateY(-3px) scale(1.006);
+}
+
+.app-shell[data-intake-state="loading"] .v3-intake-deck {
+  animation: intake-working 1.18s var(--ease-in-out) infinite alternate;
+}
+
+.app-shell[data-intake-state="loading"] .v3-intake-deck .pass-main {
+  border-color: rgba(10, 124, 255, 0.14);
+  box-shadow:
+    0 26px 48px rgba(48, 55, 69, 0.15),
+    0 6px 18px rgba(10, 124, 255, 0.07),
+    inset 0 1px 0 #fff;
+}
+
+.app-shell[data-intake-state="loading"] .v3-intake-symbol {
+  animation: intake-symbol-work 860ms var(--ease-in-out) infinite alternate;
+}
+
+.app-shell[data-intake-state="loading"] .v3-progress-track > i {
+  box-shadow: 0 0 12px rgba(10, 124, 255, 0.22);
+}
+
+.v3-progress-track > i {
+  background: var(--live-blue);
+}
+
+.v3-progress {
+  animation: progress-container-in 240ms var(--ease-out) both;
+}
+
+.navbar-actions button.is-presenting,
+.studio-header button.is-presenting,
+.draw-specs button.is-presenting {
+  opacity: 0.9;
+  transform: scale(0.96);
+}
+
+.navbar-actions button.is-presenting,
+.studio-header button.is-presenting {
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1px 3px rgba(47, 55, 70, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.draw-specs .spec-icon {
+  transition: transform 220ms var(--ease-drawer);
+}
+
+.draw-specs button.is-presenting .spec-icon {
+  transform: scale(1.06);
+}
+
+.draw-specs {
+  position: relative;
+  gap: 0;
+  padding: 4px;
+  overflow: hidden;
+  border: 0.5px solid rgba(44, 49, 61, 0.075);
+  border-radius: 19px;
+  background: rgba(247, 248, 251, 0.82);
+  box-shadow:
+    inset 0 1px 2px rgba(38, 43, 54, 0.045),
+    0 6px 18px rgba(48, 55, 69, 0.045);
+}
+
+.draw-specs button {
+  position: relative;
+  z-index: 1;
+  min-height: 54px;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.draw-specs button + button::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 0.5px;
+  background: rgba(48, 53, 65, 0.09);
+  content: "";
+  transition: opacity 160ms var(--ease-out);
+}
+
+.draw-specs button.is-confirmed {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.38);
+  box-shadow: none;
+}
+
+.draw-specs button.is-presenting {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 5px 14px rgba(48, 55, 69, 0.1),
+    inset 0 1px 0 #fff;
+}
+
+.draw-specs button.is-presenting::before,
+.draw-specs button.is-presenting + button::before {
+  opacity: 0;
+}
+
+.app-shell[data-draw-state="running"] .draw-ready,
+.app-shell[data-draw-state="finished"] .draw-ready,
+.app-shell[data-draw-state="ready"] .draw-running,
+.app-shell[data-draw-state="finished"] .draw-running,
+.app-shell[data-draw-state="ready"] .draw-finished,
+.app-shell[data-draw-state="running"] .draw-finished {
+  display: none;
+}
+
+.app-shell[data-draw-state="running"] .draw-running,
+.app-shell[data-draw-state="finished"] .draw-finished {
+  display: flex;
+  animation: control-state-enter 280ms var(--ease-out) both;
+}
+
+.candidate-pass {
+  transition:
+    transform 460ms var(--ease-drawer),
+    opacity 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out);
+}
+
+.app-shell[data-draw-state="running"] [data-deck-card] {
+  will-change: transform, opacity;
+}
+
+.app-shell[data-draw-state="running"] .candidate-deck {
+  animation: deck-energize 420ms var(--ease-out) both;
+}
+
+.app-shell[data-draw-state="running"] .candidate-deck .pass-main {
+  box-shadow:
+    0 30px 54px rgba(46, 50, 69, 0.2),
+    0 5px 16px rgba(58, 67, 88, 0.06),
+    inset 0 1px 0 #fff;
+}
+
+.app-shell[data-draw-state="running"] .pass-identity > span:last-child {
+  animation: candidate-readout-enter 120ms var(--ease-out) both;
+}
+
+.app-shell[data-draw-state="running"] .draw-scene::before {
+  border-color: rgba(123, 108, 239, 0.1);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -34px 64px rgba(95, 106, 134, 0.045),
+    0 14px 32px rgba(50, 58, 73, 0.065);
+  transform: scale(0.988);
+}
+
+.app-shell[data-setup="confirmed"][data-draw-state="ready"] .candidate-deck {
+  animation: draw-ready-settle 420ms var(--ease-drawer) both;
+}
+
+.app-shell[data-setup="confirmed"] .draw-specs button.is-confirmed {
+  animation: setup-confirmed 360ms var(--ease-drawer) both;
+}
+
+.winner-core {
+  transition:
+    transform 500ms var(--ease-drawer),
+    opacity 280ms var(--ease-out),
+    box-shadow 320ms var(--ease-out);
+}
+
+.app-shell[data-draw-state="finished"] .candidate-deck .pass-main {
+  opacity: 0;
+  transform: translate3d(-20px, -10px, -8px) rotate(-3deg) scale(0.96);
+}
+
+.app-shell[data-draw-state="finished"] .candidate-deck .pass-under {
+  opacity: 0.18;
+  filter: saturate(0.8);
+}
+
+.app-shell[data-draw-state="finished"] .candidate-deck .winner-core {
+  animation: winner-card-arrive 520ms var(--ease-drawer) both;
+}
+
+.app-shell[data-draw-state="finished"] .winner-core .pass-avatar {
+  animation: winner-avatar-settle 440ms var(--ease-drawer) 130ms both;
+}
+
+.app-shell[data-draw-state="finished"] .winner-core .pass-identity > span:last-child {
+  animation: winner-copy-enter 360ms var(--ease-out) 170ms both;
+}
+
+.app-shell[data-draw-state="finished"] .winner-core > header svg {
+  animation: winner-badge-settle 420ms var(--ease-drawer) 190ms both;
+}
+
+.result-rail {
+  transition:
+    transform 380ms var(--ease-drawer) 100ms,
+    opacity 220ms var(--ease-out) 100ms,
+    clip-path 380ms var(--ease-drawer) 100ms;
+  clip-path: inset(100% 0 0 round 18px);
+  transform: translateY(18px) scale(0.985);
+}
+
+.app-shell[data-draw-state="finished"] .result-rail {
+  clip-path: inset(0 0 0 round 18px);
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.winner-list button {
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+  transition:
+    transform 300ms var(--ease-drawer),
+    opacity 200ms var(--ease-out);
+}
+
+.app-shell[data-draw-state="finished"] .winner-list button {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.app-shell[data-draw-state="finished"] .winner-list button:nth-child(1) { transition-delay: 180ms; }
+.app-shell[data-draw-state="finished"] .winner-list button:nth-child(2) { transition-delay: 220ms; }
+.app-shell[data-draw-state="finished"] .winner-list button:nth-child(3) { transition-delay: 260ms; }
+.app-shell[data-draw-state="finished"] .winner-list button:nth-child(4) { transition-delay: 300ms; }
+
+.progress-indicator {
+  animation: spin 680ms linear infinite;
+}
+
+.receipt-local-note.is-syncing > svg {
+  animation: spin 900ms linear infinite;
+}
+
+.v3-progress {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.v3-progress-track > i {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  transform: scaleX(var(--progress-scale, 0));
+  transform-origin: left center;
+  transition: transform 560ms var(--ease-drawer);
+}
+
+@keyframes chrome-enter {
+  from { opacity: 0; transform: translateY(-8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes root-page-enter {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
+}
+
+@keyframes list-item-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes selection-settle {
+  from { transform: scale(0.97); }
+  to { transform: scale(1); }
+}
+
+@keyframes disclosure-content-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes intake-working {
+  from { transform: translateY(-2px) scale(1.004) rotate(-0.18deg); }
+  to { transform: translateY(-5px) scale(1.009) rotate(0.18deg); }
+}
+
+@keyframes studio-resolve {
+  from { opacity: 0.92; transform: translateY(5px) scale(0.988); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes progress-container-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes intake-symbol-work {
+  from { transform: scale(0.96); }
+  to { transform: scale(1.04); }
+}
+
+@keyframes status-pulse {
+  from { opacity: 0.55; transform: scale(0.82); }
+  to { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes material-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes material-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes sheet-content-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes alert-materialize {
+  from { opacity: 0; transform: translateY(8px) scale(0.955); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes alert-dismiss {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+@keyframes notice-materialize {
+  from { opacity: 0; transform: translate(-50%, -12px) scale(0.98); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes icon-settle {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes control-state-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes candidate-readout-enter {
+  from { opacity: 0.42; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes draw-ready-settle {
+  from { opacity: 0.86; transform: translateY(5px) scale(0.988); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes deck-energize {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(-5px) scale(1.012); }
+}
+
+@keyframes setup-confirmed {
+  0% { transform: scale(0.985); }
+  58% { transform: scale(1.012); }
+  100% { transform: scale(1); }
+}
+
+@keyframes winner-card-arrive {
+  0% { opacity: 0; transform: translate3d(18px, -42px, 0) rotate(2deg) scale(0.965); }
+  58% { opacity: 1; transform: translate3d(-2px, -63px, 0) rotate(-0.35deg) scale(1.008); }
+  100% { opacity: 1; transform: translate3d(0, -60px, 0) rotate(0) scale(1); }
+}
+
+@keyframes winner-avatar-settle {
+  from { opacity: 0; transform: translateY(6px) scale(0.9) rotate(-4deg); }
+  to { opacity: 1; transform: translateY(0) scale(1) rotate(-2deg); }
+}
+
+@keyframes winner-copy-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes winner-badge-settle {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.v3-alert-backdrop {
+  animation: material-backdrop-in 240ms var(--ease-out) both;
+}
+
+.app-shell[data-motion="reduced"],
+.app-shell[data-motion="reduced"] *,
+.app-shell[data-motion="reduced"] *::before,
+.app-shell[data-motion="reduced"] *::after {
+  scroll-behavior: auto !important;
+  animation-delay: 0ms !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-delay: 0ms !important;
+  transition-duration: 1ms !important;
+}
+
+.app-shell[data-motion="reduced"] .root-view.is-active .root-scroll,
+.app-shell[data-motion="reduced"] .flow-guide-row,
+.app-shell[data-motion="reduced"] .flow-legal-sections section,
+.app-shell[data-motion="reduced"] .v3-prize-item,
+.app-shell[data-motion="reduced"] .v3-textarea,
+.app-shell[data-motion="reduced"] .v3-source-form,
+.app-shell[data-motion="reduced"] .v3-section-empty,
+.app-shell[data-motion="reduced"] .v3-alert-dialog,
+.app-shell[data-motion="reduced"] .flow-notice,
+.app-shell[data-motion="reduced"] .receipt-summary,
+.app-shell[data-motion="reduced"] .receipt-stack-avatar,
+.app-shell[data-motion="reduced"] .receipt-stack-more,
+.app-shell[data-motion="reduced"] .receipt-prize,
+.app-shell[data-motion="reduced"] .receipt-winner {
+  animation-name: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.app-shell[data-motion="reduced"] .flow-sheet,
+.app-shell[data-motion="reduced"] .receipt-sheet {
+  animation: none !important;
+  transform: translate3d(0, var(--sheet-drag-y, 0px), 0) !important;
+  transition-property: opacity, border-radius !important;
+}
+
+.app-shell[data-motion="reduced"].stack-open .root-navbar,
+.app-shell[data-motion="reduced"].stack-open .root-tabbar,
+.app-shell[data-motion="reduced"].stack-open .root-pages {
+  transform: none !important;
+}
+
+.app-shell[data-motion="reduced"] .title-status.is-busy i,
+.app-shell[data-motion="reduced"] .progress-indicator,
+.app-shell[data-motion="reduced"] .receipt-local-note.is-syncing > svg,
+.app-shell[data-motion="reduced"] .candidate-deck,
+.app-shell[data-motion="reduced"] .v3-intake-symbol,
+.app-shell[data-motion="reduced"] .candidate-deck .pass-main::after {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell:not([data-motion="full"]),
+  .app-shell:not([data-motion="full"]) *,
+  .app-shell:not([data-motion="full"]) *::before,
+  .app-shell:not([data-motion="full"]) *::after {
+    scroll-behavior: auto !important;
+    animation-delay: 0ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+
+  .app-shell:not([data-motion="full"]) .root-view.is-active .root-scroll,
+  .app-shell:not([data-motion="full"]) .flow-guide-row,
+  .app-shell:not([data-motion="full"]) .flow-legal-sections section,
+  .app-shell:not([data-motion="full"]) .v3-prize-item,
+  .app-shell:not([data-motion="full"]) .v3-textarea,
+  .app-shell:not([data-motion="full"]) .v3-source-form,
+  .app-shell:not([data-motion="full"]) .v3-section-empty,
+  .app-shell:not([data-motion="full"]) .v3-alert-dialog,
+  .app-shell:not([data-motion="full"]) .flow-notice,
+  .app-shell:not([data-motion="full"]) .receipt-summary,
+  .app-shell:not([data-motion="full"]) .receipt-stack-avatar,
+  .app-shell:not([data-motion="full"]) .receipt-stack-more,
+  .app-shell:not([data-motion="full"]) .receipt-prize,
+  .app-shell:not([data-motion="full"]) .receipt-winner {
+    animation-name: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .app-shell:not([data-motion="full"]) .flow-sheet,
+  .app-shell:not([data-motion="full"]) .receipt-sheet {
+    animation: none !important;
+    transform: translate3d(0, var(--sheet-drag-y, 0px), 0) !important;
+    transition-property: opacity, border-radius !important;
+  }
+
+  .app-shell:not([data-motion="full"]).stack-open .root-navbar,
+  .app-shell:not([data-motion="full"]).stack-open .root-tabbar,
+  .app-shell:not([data-motion="full"]).stack-open .root-pages {
+    transform: none !important;
+  }
+
+  .app-shell:not([data-motion="full"]) .title-status.is-busy i,
+  .app-shell:not([data-motion="full"]) .progress-indicator,
+  .app-shell:not([data-motion="full"]) .candidate-deck,
+  .app-shell:not([data-motion="full"]) .v3-intake-symbol,
+  .app-shell:not([data-motion="full"]) .candidate-deck .pass-main::after {
+    animation: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .app-shell .root-tabbar button.is-active,
+  .app-shell .segmented-control button.is-active {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .app-shell .root-tabbar .tab-highlight,
+  .app-shell .segmented-control .segmented-highlight {
+    display: none;
+  }
+}
+
+.app-shell[data-motion="reduced"] .flow-notice {
+  transform: translateX(-50%) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell:not([data-motion="full"]) .flow-notice {
+    transform: translateX(-50%) !important;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .segmented-control {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.07);
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.22),
+      0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .segmented-control .segmented-highlight {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: #2a303b;
+    box-shadow:
+      0 2px 7px rgba(0, 0, 0, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .draw-specs {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(22, 25, 32, 0.9);
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.2),
+      0 6px 18px rgba(0, 0, 0, 0.22);
+  }
+
+  .draw-specs button {
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .draw-specs button.is-confirmed {
+    border-color: rgba(93, 214, 192, 0.22);
+    background: rgba(93, 214, 192, 0.1);
+  }
+
+  .draw-specs button.is-presenting {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 5px 14px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .navbar-actions button.is-presenting,
+  .studio-header button.is-presenting {
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow:
+      inset 0 1px 3px rgba(0, 0, 0, 0.22),
+      0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .draw-specs button + button::before {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}

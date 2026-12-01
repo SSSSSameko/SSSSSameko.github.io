@@ -1,0 +1,42 @@
+.candidate-pagination,
+.candidate-pagination form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.candidate-pagination {
+  justify-content: space-between;
+  margin-top: 14px;
+  color: var(--studio-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.candidate-pagination :is(button, input) {
+  min-width: 44px;
+  height: 44px;
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  color: var(--studio-ink);
+  background: var(--studio-surface);
+}
+
+.candidate-pagination button {
+  display: grid;
+  place-items: center;
+}
+
+.candidate-pagination > button:first-child svg {
+  transform: rotate(180deg);
+}
+
+.candidate-pagination button:disabled {
+  opacity: .4;
+}
+
+.candidate-pagination input {
+  width: 62px;
+  font-size: 16px;
+  text-align: center;
+}
